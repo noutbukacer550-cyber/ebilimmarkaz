@@ -338,7 +338,17 @@ byId("saveTeacherButton").addEventListener("click",async()=>{
     let data,error;
     if(editingTeacherId){
       ({data,error}=await supabaseClient.functions.invoke("update-teacher",{
-        body:{teacher_id:editingTeacherId,full_name,username,center_id,is_active,is_free,monthly_price,usage_start_date}
+      body:{
+  teacher_id:editingTeacherId,
+  full_name,
+  username,
+  password:password || undefined,
+  center_id,
+  is_active,
+  is_free,
+  monthly_price,
+  usage_start_date
+}
       }));
     }else{
       ({data,error}=await supabaseClient.functions.invoke("create-teacher",{
