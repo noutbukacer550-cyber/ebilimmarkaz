@@ -156,18 +156,55 @@ function centerMessage(message,error=false){byId("centerMessage").textContent=me
 function teacherMessage(message,error=false){byId("teacherMessage").textContent=message;byId("teacherMessage").style.color=error?"#dc2626":"#15803d";}
 
 async function login(){
-  const email=byId("email").value.trim(),password=byId("password").value,selectedRole=byId("role").value,button=byId("loginButton");
-  if(!supabaseClient){setMessage("Supabase URL va Publishable Key qiymatlarini tekshiring.");return;}
-  if(!email||!password){setMessage("Email va parolni kiriting.");return;}
-  button.disabled=true;button.textContent="Tekshirilmoqda...";setMessage("");
+  const loginValue = byId("email").value.trim();
+  const password = byId("password").value;
+  const selectedRole = byId("role").value;
+  const button = byId("loginButton");
+
+  if(!supabaseClient){
+    setMessage("Supabase URL va Publishable Key qiymatlarini tekshiring.");
+    return;
+  }
+
+  if(!loginValue || !password){
+    setMessage("Login va parolni kiriting.");
+    return;
+  }
+
+  // O‘qituvchi faqat login yozsa, email avtomatik yaratiladi
+  let email = loginValue;
+
+  if(selectedRole === "teacher" && !loginValue.includes("@")){
+    email = `${loginValue}@teachers.ebilimmarkaz.invalid`;
+  }
+
+  button.disabled = true;
+  button.textContent = "Tekshirilmoqda...";
+  setMessage("");
+
   try{
-    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-    if(error)throw error;
-    const actualRole=data.user?.app_metadata?.role||null;
-    if(actualRole!==selectedRole){await supabaseClient.auth.signOut();throw new Error("Bu hisob tanlangan rolga biriktirilmagan.");}
+    const {data,error} = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if(error) throw error;
+
+    const actualRole = data.user?.app_metadata?.role || null;
+
+    if(actualRole !== selectedRole){
+      await supabaseClient.auth.signOut();
+      throw new Error("Bu hisob tanlangan rolga biriktirilmagan.");
+    }
+
     showDashboard(data.user,actualRole);
-  }catch(error){setMessage(error.message||"Kirishda xatolik yuz berdi.");}
-  finally{button.disabled=false;button.textContent="Kirish";}
+
+  }catch(error){
+    setMessage(error.message || "Kirishda xatolik yuz berdi.");
+  }finally{
+    button.disabled = false;
+    button.textContent = "Kirish";
+  }
 }
 
 function showDashboard(user,role){
