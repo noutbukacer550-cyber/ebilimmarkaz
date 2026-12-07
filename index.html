@@ -142,8 +142,8 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_VO12wWzoZKEliqoOPvd-3w_uZ7c99v4
 let supabaseClient = null;
 const configReady = SUPABASE_URL.startsWith("https://") &&
   SUPABASE_PUBLISHABLE_KEY.length > 20 &&
-  !SUPABASE_URL.includes("YASHIRIN") &&
-  !SUPABASE_PUBLISHABLE_KEY.includes("YASHIRIN");
+  !SUPABASE_URL.includes("https://rvkdlzjzwevzsusfsvjh.supabase.co") &&
+  !SUPABASE_PUBLISHABLE_KEY.includes("sb_publishable_VO12wWzoZKEliqoOPvd-3w_uZ7c99v4");
 
 if (configReady && window.supabase?.createClient) {
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
