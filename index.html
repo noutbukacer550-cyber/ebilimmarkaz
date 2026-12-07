@@ -49,7 +49,23 @@ th{background:#eff6ff}
 .checkline{display:flex;align-items:center;gap:10px;margin:12px 0}
 .checkline input{width:auto;margin:0}
 .notice{background:#eff6ff;padding:12px;border-radius:9px;color:#1e40af;font-size:13px;line-height:1.5}
-@media(max-width:600px){header h1{font-size:23px}.welcome,.login,.dashboard,.management{padding:18px}}
+.day-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.day-options label{display:flex;align-items:center;gap:7px;background:white;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font-weight:normal!important;margin:0!important}
+.day-options input{width:auto;margin:0}
+.group-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:12px 0}
+.group-card h3{margin:0 0 8px;color:#123b72}
+.group-meta{color:#475569;font-size:14px;line-height:1.7}
+
+.group-card{cursor:pointer}
+.group-card .group-actions{margin-top:12px}
+.group-detail{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:18px;margin-top:18px}
+.group-detail h3{color:#123b72}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.toolbar button{font-size:14px;padding:10px 14px}
+.data-list{display:grid;gap:10px;margin-top:12px}
+.student-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:9px}
+.student-row small{display:block;color:#64748b;margin-top:4px}
+\n@media(max-width:600px){header h1{font-size:23px}.welcome,.login,.dashboard,.management{padding:18px}}
 </style>
 </head>
 <body>
@@ -126,13 +142,72 @@ th{background:#eff6ff}
       <p id="teacherMessage" aria-live="polite"></p>
       <p class="small">Parollar xavfsizlik sababli jadvalda ko‘rsatilmaydi. Tahrirlash oynasida F.I.Sh., login, markaz, tarif va hisob holatini o‘zgartirishingiz mumkin. Parolni almashtirish alohida funksiya orqali bajariladi.</p>
     </section>
+    <section id="groupsPanel" class="management hidden">
+      <div class="management-header">
+        <h2>📚 Guruhlarim</h2>
+        <button type="button" id="addGroupButton">+ Yangi guruh</button>
+      </div>
+      <div class="notice">Har bir o‘quv markazida ko‘pi bilan 7 ta guruh ochish mumkin. Guruhni faqat unga biriktirilgan o‘qituvchi boshqaradi.</div>
+      <div id="groupForm" class="form-panel hidden">
+        <h3>Yangi guruh yaratish</h3>
+        <label for="groupName">Guruh nomi</label>
+        <input id="groupName" maxlength="80" placeholder="Masalan: 7-A guruh">
+        <label for="courseName">Fan yoki kurs nomi</label>
+        <input id="courseName" maxlength="80" placeholder="Masalan: Matematika">
+        <label>Dars kunlari</label>
+        <div class="day-options">
+          <label><input type="checkbox" name="lessonDay" value="Dushanba"> Dushanba</label>
+          <label><input type="checkbox" name="lessonDay" value="Seshanba"> Seshanba</label>
+          <label><input type="checkbox" name="lessonDay" value="Chorshanba"> Chorshanba</label>
+          <label><input type="checkbox" name="lessonDay" value="Payshanba"> Payshanba</label>
+          <label><input type="checkbox" name="lessonDay" value="Juma"> Juma</label>
+          <label><input type="checkbox" name="lessonDay" value="Shanba"> Shanba</label>
+          <label><input type="checkbox" name="lessonDay" value="Yakshanba"> Yakshanba</label>
+        </div>
+        <label for="lessonTime">Dars vaqti</label>
+        <input id="lessonTime" type="time">
+        <button type="button" id="saveGroupButton">Guruhni saqlash</button>
+        <button type="button" id="cancelGroupButton" class="secondary">Bekor qilish</button>
+      </div>
+      <p id="groupMessage" aria-live="polite"></p>
+      <div id="groupsList"><p class="small">Guruhlar yuklanmoqda...</p></div>
+      <section id="groupDetail" class="group-detail hidden">
+        <div class="management-header"><h3 id="groupDetailTitle">Guruh</h3><button type="button" id="closeGroupDetail" class="secondary">Guruhlar ro‘yxati</button></div>
+        <p id="groupDetailMeta" class="small"></p>
+        <div class="toolbar">
+          <button type="button" data-group-tab="students">O‘quvchilar</button>
+          <button type="button" data-group-tab="grades">Ballar</button>
+          <button type="button" data-group-tab="attendance">Davomat</button>
+          <button type="button" data-group-tab="debt">Qarzdorlik</button>
+          <button type="button" data-group-tab="sms">SMS / Xabar</button>
+        </div>
+        <div id="groupTabContent"></div>
+      </section>
+    </section>
+    <section id="studentsPanel" class="management hidden">
+      <div class="management-header"><h2>🎓 O‘quvchilar</h2><button type="button" id="addStudentButton">+ O‘quvchi qo‘shish</button></div>
+      <div class="notice">O‘quvchini shu oynada yarating va kerakli guruhga biriktiring. Telefon raqamlari ota-ona bilan aloqa uchun ishlatiladi.</div>
+      <div id="studentForm" class="form-panel hidden">
+        <h3 id="studentFormTitle">Yangi o‘quvchi</h3>
+        <label for="studentName">O‘quvchining F.I.Sh.</label><input id="studentName" maxlength="120" placeholder="F.I.Sh.">
+        <label for="studentPhone">O‘quvchi telefon raqami</label><input id="studentPhone" type="tel" placeholder="+998...">
+        <label for="parentPhone">Ota-ona telefon raqami</label><input id="parentPhone" type="tel" placeholder="+998...">
+        <label for="studentGroup">Guruh</label><select id="studentGroup"><option value="">Guruhni tanlang</option></select>
+        <label for="studentDebt">Boshlang‘ich qarzdorlik</label><input id="studentDebt" type="number" min="0" step="1000" value="0">
+        <button type="button" id="saveStudentButton">O‘quvchini saqlash</button>
+        <button type="button" id="cancelStudentButton" class="secondary">Bekor qilish</button>
+      </div>
+      <p id="studentMessage" aria-live="polite"></p>
+      <div class="table-wrap"><table><thead><tr><th>F.I.Sh.</th><th>Telefon</th><th>Ota-ona telefoni</th><th>Guruh</th><th>Qarzdorlik</th><th>Amallar</th></tr></thead><tbody id="studentsTable"><tr><td colspan="6">Yuklanmoqda...</td></tr></tbody></table></div>
+    </section>
+
     <button type="button" id="logoutButton" style="margin-top:22px">Tizimdan chiqish</button>
   </section>
 </main>
 <footer>© 2026 eBilimMarkaz</footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+"use strict";
 "use strict";
 
 // Supabase Dashboard -> Project Settings -> API bo‘limidagi URL va Publishable key.
@@ -140,15 +215,45 @@ const SUPABASE_URL = "https://rvkdlzjzwevzsusfsvjh.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_VO12wWzoZKEliqoOPvd-3w_uZ7c99v4";
 
 let supabaseClient = null;
-const configReady = SUPABASE_URL.startsWith("https://") &&
-  SUPABASE_PUBLISHABLE_KEY.length > 20 &&
-  !SUPABASE_URL.includes("https://rvkdlzjzwevzsusfsvjh.supabase.co") &&
-  !SUPABASE_PUBLISHABLE_KEY.includes("sb_publishable_VO12wWzoZKEliqoOPvd-3w_uZ7c99v4");
+const configReady = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(SUPABASE_URL.trim()) &&
+  SUPABASE_PUBLISHABLE_KEY.trim().length > 20 &&
+  !SUPABASE_URL.toLowerCase().includes("yashirin") &&
+  !SUPABASE_PUBLISHABLE_KEY.toLowerCase().includes("yashirin");
 
-if (configReady && window.supabase?.createClient) {
-  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-}
 const byId = id => document.getElementById(id);
+
+let supabaseLibraryPromise = null;
+function loadSupabaseLibrary(){
+  if(window.supabase?.createClient) return Promise.resolve(true);
+  if(supabaseLibraryPromise) return supabaseLibraryPromise;
+
+  supabaseLibraryPromise = new Promise(resolve => {
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+      "https://unpkg.com/@supabase/supabase-js@2"
+    ];
+    let index = 0;
+    const tryNext = () => {
+      if(window.supabase?.createClient){ resolve(true); return; }
+      if(index >= sources.length){ resolve(false); return; }
+      const script = document.createElement("script");
+      script.src = sources[index++];
+      script.onload = () => resolve(!!window.supabase?.createClient);
+      script.onerror = tryNext;
+      document.head.appendChild(script);
+    };
+    tryNext();
+  });
+  return supabaseLibraryPromise;
+}
+
+async function ensureSupabaseClient(){
+  if(!configReady) throw new Error("Supabase URL yoki Publishable Key noto‘g‘ri kiritilgan.");
+  const loaded = await loadSupabaseLibrary();
+  if(!loaded) throw new Error("Supabase kutubxonasi yuklanmadi. Internet aloqasini tekshiring va sahifani qayta oching.");
+  if(!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim());
+  return supabaseClient;
+}
 
 function showLogin(){byId("login").style.display="block";byId("message").textContent="";byId("login").scrollIntoView({behavior:"smooth",block:"center"});}
 function setMessage(message,isError=true){byId("message").textContent=message;byId("message").style.color=isError?"#b45309":"#15803d";}
@@ -160,11 +265,6 @@ async function login(){
   const password = byId("password").value;
   const selectedRole = byId("role").value;
   const button = byId("loginButton");
-
-  if(!supabaseClient){
-    setMessage("Supabase URL va Publishable Key qiymatlarini tekshiring.");
-    return;
-  }
 
   if(!loginValue || !password){
     setMessage("Login va parolni kiriting.");
@@ -183,6 +283,7 @@ async function login(){
   setMessage("");
 
   try{
+    await ensureSupabaseClient();
     const {data,error} = await supabaseClient.auth.signInWithPassword({
       email,
       password
@@ -215,24 +316,24 @@ function showDashboard(user,role){
   const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Guruhlarim","O‘quvchilar","Davomat","Baholar"]:["Mening natijalarim","Davomatim","Dars jadvalim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;grid.appendChild(div);});
-  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");
+  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");
 }
 async function logout(){
   if(supabaseClient)await supabaseClient.auth.signOut();
   byId("dashboard").style.display="none";byId("welcome").classList.remove("hidden");byId("publicCards").classList.remove("hidden");
   byId("email").value="";byId("password").value="";byId("login").style.display="none";
-  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("centerForm").classList.add("hidden");byId("teacherForm").classList.add("hidden");resetTeacherForm();
+  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("groupForm").classList.add("hidden");byId("centerForm").classList.add("hidden");byId("teacherForm").classList.add("hidden");resetTeacherForm();
   currentAdminUser=null;
 }
 async function checkExistingSession(){
-  if(!supabaseClient)return;
-  try{const {data,error}=await supabaseClient.auth.getSession();if(error)return;const user=data.session?.user;if(!user)return;
+  try{await ensureSupabaseClient();const {data,error}=await supabaseClient.auth.getSession();if(error)return;const user=data.session?.user;if(!user)return;
     const role=user.app_metadata?.role;if(["owner_admin","teacher","student"].includes(role))showDashboard(user,role);else await supabaseClient.auth.signOut();
   }catch(error){console.error("Sessiyani tekshirishda xatolik:",error);}
 }
 
 let editingCenterId=null,editingTeacherId=null,currentAdminUser=null;
 async function requireOwner(){
+  await ensureSupabaseClient();
   const {data,error}=await supabaseClient.auth.getUser();
   if(error||!data.user)throw new Error("Admin sessiyasi topilmadi. Qayta tizimga kiring.");
   if(data.user.app_metadata?.role!=="owner_admin")throw new Error("Bu amal faqat platforma egasi uchun.");
@@ -243,14 +344,324 @@ byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
   if(item.textContent.trim()==="O‘quv markazlari"){
     if(!supabaseClient){centerMessage("Supabase bilan ulanish sozlanmagan.",true);return;}
-    try{await requireOwner();byId("centersPanel").classList.remove("hidden");byId("teachersPanel").classList.add("hidden");await loadTeachersForCenter();await loadCenters();byId("centersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    try{await requireOwner();byId("centersPanel").classList.remove("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");await loadTeachersForCenter();await loadCenters();byId("centersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){centerMessage(error.message,true);}
   }else if(item.textContent.trim()==="O‘qituvchilar"){
     if(!supabaseClient){teacherMessage("Supabase bilan ulanish sozlanmagan.",true);return;}
-    try{await requireOwner();byId("teachersPanel").classList.remove("hidden");byId("centersPanel").classList.add("hidden");await loadCentersForTeacher();await loadTeachersList();byId("teachersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    try{await requireOwner();byId("teachersPanel").classList.remove("hidden");byId("centersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");await loadCentersForTeacher();await loadTeachersList();byId("teachersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){teacherMessage(error.message,true);}
+  }else if(item.textContent.trim()==="Guruhlarim"){
+    try{
+      await ensureSupabaseClient();
+      const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+      if(userError||!userData.user) throw new Error("O‘qituvchi sessiyasi topilmadi. Qayta kiring.");
+      if(userData.user.app_metadata?.role!=="teacher") throw new Error("Bu bo‘lim faqat o‘qituvchilar uchun.");
+      byId("centersPanel").classList.add("hidden");
+      byId("teachersPanel").classList.add("hidden");
+      byId("studentsPanel").classList.add("hidden");
+      byId("groupsPanel").classList.remove("hidden");
+      await loadTeacherGroups();
+      byId("groupsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(error){groupMessage(error.message,true);}
+  }else if(item.textContent.trim()==="O‘quvchilar"){
+    try{
+      await ensureSupabaseClient();
+      await getTeacherCenter();
+      byId("centersPanel").classList.add("hidden");
+      byId("teachersPanel").classList.add("hidden");
+      byId("groupsPanel").classList.add("hidden");
+      byId("studentsPanel").classList.remove("hidden");
+      await loadTeacherStudents();
+      await loadGroupOptions();
+      byId("studentsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(error){studentMessage(error.message,true);}
   }
 });
+
+// O‘QITUVCHI GURUHLARI
+let currentTeacherCenterId = null, editingGroupId = null, currentGroup = null, currentGroupStudents = [], editingStudentId = null, currentTeacherId = null;
+
+function groupMessage(message,error=false){
+  byId("groupMessage").textContent=message;
+  byId("groupMessage").style.color=error?"#dc2626":"#15803d";
+}
+
+function resetGroupForm(){
+  editingGroupId=null;
+  byId("groupForm").querySelector("h3").textContent="Yangi guruh yaratish";
+  byId("saveGroupButton").textContent="Guruhni saqlash";
+  byId("groupName").value="";
+  byId("courseName").value="";
+  byId("lessonTime").value="";
+  document.querySelectorAll('input[name="lessonDay"]').forEach(input=>input.checked=false);
+}
+
+async function getTeacherCenter(){
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+  if(userError||!userData.user) throw new Error("O‘qituvchi sessiyasi topilmadi.");
+  const {data:profile,error}=await supabaseClient.from("profiles")
+    .select("center_id,role").eq("id",userData.user.id).single();
+  if(error) throw new Error("O‘qituvchi markazini aniqlashda xato: "+error.message);
+  if(profile.role!=="teacher") throw new Error("Bu bo‘lim faqat o‘qituvchilar uchun.");
+  if(!profile.center_id) throw new Error("Sizga hali o‘quv markazi biriktirilmagan. Platforma egasiga murojaat qiling.");
+  const {data:center,error:centerError}=await supabaseClient.from("centers")
+    .select("id,teacher_id,is_active").eq("id",profile.center_id).single();
+  if(centerError) throw new Error("Markaz ma’lumotlarini olishda xato: "+centerError.message);
+  if(center.teacher_id!==userData.user.id) throw new Error("Markaz o‘qituvchiga to‘g‘ri biriktirilmagan. Platforma egasi sozlamani tekshirsin.");
+  if(center.is_active===false) throw new Error("O‘quv markazi hozir faol emas.");
+  currentTeacherCenterId=profile.center_id;
+  currentTeacherId=userData.user.id;
+  return currentTeacherCenterId;
+}
+
+async function loadTeacherGroups(){
+  const list=byId("groupsList");
+  list.replaceChildren();
+  groupMessage("Guruhlar yuklanmoqda...");
+  const centerId=await getTeacherCenter();
+  const {data,error}=await supabaseClient.from("study_groups")
+    .select("id,name,course_name,lesson_days,lesson_time,created_at")
+    .eq("center_id",centerId).order("created_at",{ascending:false});
+  if(error) throw new Error("Guruhlarni yuklashda xato: "+error.message);
+  const groups=data||[];
+  if(!groups.length){
+    const p=document.createElement("p");p.className="small";p.textContent="Hozircha guruhlar yo‘q. «Yangi guruh» tugmasini bosing.";list.append(p);
+  }else{
+    groups.forEach(group=>{
+      const card=document.createElement("div");card.className="group-card";
+      const title=document.createElement("h3");title.textContent=group.name||"Nomsiz guruh";
+      const meta=document.createElement("div");meta.className="group-meta";
+      const days=Array.isArray(group.lesson_days)?group.lesson_days.join(", "):"Belgilanmagan";
+      const time=group.lesson_time?String(group.lesson_time).slice(0,5):"Belgilanmagan";
+      meta.textContent="Fan: "+(group.course_name||"—")+" | Kunlar: "+days+" | Vaqt: "+time;
+      const actions=document.createElement("div");actions.className="group-actions";
+      const open=document.createElement("button");open.type="button";open.textContent="Guruhni ochish";open.className="action-btn";open.addEventListener("click",()=>openGroup(group));
+      const edit=document.createElement("button");edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn secondary";edit.addEventListener("click",()=>editGroup(group));
+      actions.append(open,edit);card.append(title,meta,actions);list.append(card);
+    });
+  }
+  groupMessage("Jami guruhlar: "+groups.length+" / 7");
+  byId("addGroupButton").disabled=groups.length>=7;
+  if(groups.length>=7) groupMessage("7 ta guruh limiti to‘lgan. Yangi guruh ochib bo‘lmaydi.",true);
+}
+
+function editGroup(group){
+  editingGroupId=group.id;
+  byId("groupForm").querySelector("h3").textContent="Guruhni tahrirlash";
+  byId("saveGroupButton").textContent="O‘zgarishlarni saqlash";
+  byId("groupName").value=group.name||"";
+  byId("courseName").value=group.course_name||"";
+  byId("lessonTime").value=group.lesson_time?String(group.lesson_time).slice(0,5):"";
+  document.querySelectorAll('input[name="lessonDay"]').forEach(input=>input.checked=Array.isArray(group.lesson_days)&&group.lesson_days.includes(input.value));
+  byId("groupForm").classList.remove("hidden");
+  byId("groupForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+byId("addGroupButton").addEventListener("click",()=>{
+  resetGroupForm();
+  byId("groupForm").classList.remove("hidden");
+  groupMessage("");
+});
+byId("cancelGroupButton").addEventListener("click",()=>{
+  byId("groupForm").classList.add("hidden");
+  resetGroupForm();
+  groupMessage("");
+});
+byId("saveGroupButton").addEventListener("click",async()=>{
+  const name=byId("groupName").value.trim();
+  const courseName=byId("courseName").value.trim();
+  const lessonTime=byId("lessonTime").value;
+  const lessonDays=[...document.querySelectorAll('input[name="lessonDay"]:checked')].map(input=>input.value);
+  const button=byId("saveGroupButton");
+  if(!name||!courseName||!lessonTime||lessonDays.length===0){
+    groupMessage("Guruh nomi, fan, kamida bitta dars kuni va vaqtni kiriting.",true);return;
+  }
+  button.disabled=true;button.textContent="Saqlanmoqda...";
+  try{
+    await ensureSupabaseClient();
+    const centerId=await getTeacherCenter();
+    let result;
+    const payload={name,course_name:courseName,lesson_days:lessonDays,lesson_time:lessonTime};
+    if(editingGroupId){
+      result=await supabaseClient.from("study_groups").update(payload).eq("id",editingGroupId).eq("center_id",centerId);
+    }else{
+      const {count,error:countError}=await supabaseClient.from("study_groups")
+        .select("id",{count:"exact",head:true}).eq("center_id",centerId);
+      if(countError) throw new Error("Guruhlar sonini tekshirishda xato: "+countError.message);
+      if((count||0)>=7) throw new Error("Markazingizda 7 ta guruh mavjud. Yangi guruh ochib bo‘lmaydi.");
+      result=await supabaseClient.from("study_groups").insert({...payload,center_id:centerId});
+    }
+    if(result.error) throw new Error("Guruhni saqlashda xato: "+result.error.message);
+    const wasEditing=!!editingGroupId;
+    editingGroupId=null;
+    byId("groupForm").classList.add("hidden");
+    resetGroupForm();
+    await loadTeacherGroups();
+    groupMessage(wasEditing?"Guruh ma’lumotlari yangilandi.":"Guruh muvaffaqiyatli yaratildi.");
+  }catch(error){groupMessage(error.message||"Guruh yaratilmadi.",true);}
+  finally{button.disabled=false;button.textContent="Guruhni saqlash";}
+});
+
+
+// O‘QUVCHILAR VA GURUH ICHIDAGI ISHLAR
+function studentMessage(message,error=false){
+  byId("studentMessage").textContent=message;
+  byId("studentMessage").style.color=error?"#dc2626":"#15803d";
+}
+function safeText(value){
+  return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+async function loadGroupOptions(selected=""){
+  const select=byId("studentGroup");
+  select.replaceChildren(new Option("Guruhni tanlang",""));
+  const centerId=await getTeacherCenter();
+  const {data,error}=await supabaseClient.from("study_groups").select("id,name").eq("center_id",centerId).order("name");
+  if(error)throw new Error("Guruhlar ro‘yxatini olishda xato: "+error.message);
+  (data||[]).forEach(g=>select.add(new Option(g.name,g.id)));
+  select.value=selected;
+}
+async function loadTeacherStudents(){
+  const centerId=await getTeacherCenter();
+  const {data:groups,error:ge}=await supabaseClient.from("study_groups").select("id,name").eq("center_id",centerId);
+  if(ge)throw new Error("Guruhlarni olishda xato: "+ge.message);
+  const groupMap={};(groups||[]).forEach(g=>groupMap[g.id]=g.name);
+  const ids=(groups||[]).map(g=>g.id);
+  const table=byId("studentsTable");table.replaceChildren();
+  if(!ids.length){table.innerHTML='<tr><td colspan="6">Avval guruh yarating.</td></tr>';return;}
+  const {data,error}=await supabaseClient.from("students").select("id,group_id,full_name,phone,parent_phone,debt_amount").in("group_id",ids).order("full_name");
+  if(error)throw new Error("O‘quvchilarni yuklashda xato: "+error.message);
+  (data||[]).forEach(s=>{
+    const tr=document.createElement("tr");
+    [s.full_name||"—",s.phone||"—",s.parent_phone||"—",groupMap[s.group_id]||"—",String(s.debt_amount??0)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});
+    const td=document.createElement("td"),edit=document.createElement("button");
+    edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn";edit.addEventListener("click",()=>editStudent(s));
+    td.append(edit);tr.append(td);table.append(tr);
+  });
+  studentMessage("Jami o‘quvchilar: "+(data||[]).length+" ta.");
+}
+function resetStudentForm(){
+  editingStudentId=null;byId("studentName").value="";byId("studentPhone").value="";
+  byId("parentPhone").value="";byId("studentDebt").value="0";byId("studentGroup").value="";
+  byId("studentFormTitle").textContent="Yangi o‘quvchi";byId("saveStudentButton").textContent="O‘quvchini saqlash";
+}
+function editStudent(s){
+  editingStudentId=s.id;byId("studentName").value=s.full_name||"";
+  byId("studentPhone").value=s.phone||"";byId("parentPhone").value=s.parent_phone||"";
+  byId("studentDebt").value=String(s.debt_amount??0);byId("studentGroup").value=s.group_id||"";
+  byId("studentFormTitle").textContent="O‘quvchini tahrirlash";byId("saveStudentButton").textContent="O‘zgarishlarni saqlash";
+  byId("studentForm").classList.remove("hidden");byId("studentForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+byId("addStudentButton").addEventListener("click",async()=>{
+  try{resetStudentForm();await loadGroupOptions();byId("studentForm").classList.remove("hidden");studentMessage("");}
+  catch(e){studentMessage(e.message,true);}
+});
+byId("cancelStudentButton").addEventListener("click",()=>{byId("studentForm").classList.add("hidden");resetStudentForm();});
+byId("saveStudentButton").addEventListener("click",async()=>{
+  const full_name=byId("studentName").value.trim(),phone=byId("studentPhone").value.trim(),
+    parent_phone=byId("parentPhone").value.trim(),group_id=byId("studentGroup").value,
+    debt_amount=Number(byId("studentDebt").value||0),button=byId("saveStudentButton");
+  if(!full_name||!phone||!parent_phone||!group_id){studentMessage("F.I.Sh., ikkala telefon raqami va guruhni kiriting.",true);return;}
+  if(!Number.isFinite(debt_amount)||debt_amount<0){studentMessage("Qarzdorlik summasi noto‘g‘ri.",true);return;}
+  button.disabled=true;
+  try{
+    await getTeacherCenter();
+    if(!editingStudentId){
+      const {count,error:countError}=await supabaseClient.from("students").select("id",{count:"exact",head:true}).eq("group_id",group_id);
+      if(countError)throw new Error("Guruhdagi o‘quvchilar sonini tekshirib bo‘lmadi: "+countError.message);
+      if((count||0)>=30)throw new Error("Bir guruhda 30 nafardan ortiq o‘quvchi bo‘lishi mumkin emas.");
+    }
+    const payload={full_name,phone,parent_phone,group_id,debt_amount};
+    const result=editingStudentId
+      ? await supabaseClient.from("students").update(payload).eq("id",editingStudentId)
+      : await supabaseClient.from("students").insert(payload);
+    if(result.error)throw result.error;
+    byId("studentForm").classList.add("hidden");resetStudentForm();await loadTeacherStudents();
+    studentMessage("O‘quvchi ma’lumotlari saqlandi.");
+    if(currentGroup?.id)await openGroup(currentGroup);
+  }catch(e){studentMessage("Saqlashda xato: "+e.message,true);}
+  finally{button.disabled=false;}
+});
+async function openGroup(group){
+  currentGroup=group;byId("groupDetail").classList.remove("hidden");
+  byId("groupDetailTitle").textContent=group.name;
+  byId("groupDetailMeta").textContent=(group.course_name||"")+" • "+(Array.isArray(group.lesson_days)?group.lesson_days.join(", "):"")+" • "+(group.lesson_time||"");
+  await showGroupTab("students");
+  byId("groupDetail").scrollIntoView({behavior:"smooth",block:"start"});
+}
+byId("closeGroupDetail").addEventListener("click",()=>byId("groupDetail").classList.add("hidden"));
+byId("groupDetail").addEventListener("click",e=>{
+  const tab=e.target.closest("[data-group-tab]");if(tab)showGroupTab(tab.dataset.groupTab);
+});
+async function fetchGroupStudents(){
+  const {data,error}=await supabaseClient.from("students").select("id,group_id,full_name,phone,parent_phone,debt_amount").eq("group_id",currentGroup.id).order("full_name");
+  if(error)throw new Error("Guruh o‘quvchilarini olishda xato: "+error.message);
+  currentGroupStudents=data||[];return currentGroupStudents;
+}
+async function showGroupTab(tab){
+  const root=byId("groupTabContent");root.replaceChildren();
+  try{
+    const students=await fetchGroupStudents();
+    if(tab==="students"){
+      const add=document.createElement("button");add.textContent="+ O‘quvchi biriktirish";add.addEventListener("click",async()=>{
+        byId("studentsPanel").classList.remove("hidden");byId("groupDetail").classList.add("hidden");
+        await loadGroupOptions(currentGroup.id);resetStudentForm();byId("studentGroup").value=currentGroup.id;
+        byId("studentForm").classList.remove("hidden");byId("studentsPanel").scrollIntoView({behavior:"smooth"});
+      });root.append(add);
+      const list=document.createElement("div");list.className="data-list";
+      if(!students.length)list.textContent="Bu guruhda hozircha o‘quvchilar yo‘q.";
+      students.forEach(s=>{const row=document.createElement("div");row.className="student-row";
+        const info=document.createElement("div");info.textContent=s.full_name+" • "+(s.phone||"Telefon yo‘q");
+        const edit=document.createElement("button");edit.textContent="Tahrirlash";edit.className="action-btn secondary";edit.addEventListener("click",async()=>{byId("studentsPanel").classList.remove("hidden");byId("groupDetail").classList.add("hidden");await loadGroupOptions(s.group_id);editStudent(s);});
+        row.append(info,edit);list.append(row);
+      });root.append(list);
+    }else if(tab==="grades"){
+      root.innerHTML='<label>O‘quvchi</label><select id="gradeStudent"></select><label>Ball (100 dan)</label><input id="gradeScore" type="number" min="0" max="100"><label>Izoh</label><input id="gradeDescription" placeholder="Ixtiyoriy"><button id="saveGrade">Ballni saqlash</button><div id="gradeList" class="data-list"></div>';
+      const sel=byId("gradeStudent");students.forEach(s=>sel.add(new Option(s.full_name,s.id)));
+      const {data,error}=await supabaseClient.from("grades").select("id,student_id,score,max_score,description,grade_date").in("student_id",students.map(s=>s.id).length?students.map(s=>s.id):["00000000-0000-0000-0000-000000000000"]).order("grade_date",{ascending:false});
+      if(error)throw error;
+      const out=byId("gradeList");(data||[]).forEach(g=>{const s=students.find(x=>x.id===g.student_id);const p=document.createElement("div");p.className="student-row";p.textContent=(s?.full_name||"O‘quvchi")+" — "+g.score+"/"+g.max_score+" • "+(g.grade_date||"");out.append(p);});
+      byId("saveGrade").addEventListener("click",async()=>{
+        const score=Number(byId("gradeScore").value),student_id=sel.value;
+        if(!student_id||!Number.isFinite(score)||score<0||score>100){alert("O‘quvchi va 0–100 oralig‘idagi ballni tanlang.");return;}
+        const {error:er}=await supabaseClient.from("grades").insert({student_id,teacher_id:currentTeacherId,score,max_score:100,description:byId("gradeDescription").value.trim()||null,grade_date:new Date().toISOString().slice(0,10)});
+        if(er)alert("Ball saqlanmadi: "+er.message);else showGroupTab("grades");
+      });
+    }else if(tab==="attendance"){
+      root.innerHTML='<label>Sana</label><input id="attendanceDate" type="date"><div id="attendanceRows" class="data-list"></div><button id="saveAttendance">Davomatni saqlash</button>';
+      byId("attendanceDate").value=new Date().toISOString().slice(0,10);
+      const rows=byId("attendanceRows");
+      students.forEach(s=>{const line=document.createElement("div");line.className="student-row";const name=document.createElement("span");name.textContent=s.full_name;const select=document.createElement("select");select.dataset.student=s.id;[["present","Keldi"],["absent","Kelmadi"],["DQ","DQ"]].forEach(([v,l])=>select.add(new Option(l,v)));line.append(name,select);rows.append(line);});
+      byId("saveAttendance").addEventListener("click",async()=>{
+        const attendance_date=byId("attendanceDate").value;if(!attendance_date){alert("Sanani tanlang.");return;}
+        for(const sel of rows.querySelectorAll("select")){
+          const student_id=sel.dataset.student;
+          const {data:existing,error:findError}=await supabaseClient.from("attendance").select("id").eq("student_id",student_id).eq("attendance_date",attendance_date).maybeSingle();
+          if(findError){alert("Davomat tekshirilmadi: "+findError.message);return;}
+          const result=existing
+            ? await supabaseClient.from("attendance").update({status:sel.value}).eq("id",existing.id)
+            : await supabaseClient.from("attendance").insert({student_id,attendance_date,status:sel.value});
+          if(result.error){alert("Davomat saqlanmadi: "+result.error.message);return;}
+        }
+        alert("Davomat saqlandi.");
+      });
+    }else if(tab==="debt"){
+      const list=document.createElement("div");list.className="data-list";
+      students.forEach(s=>{const line=document.createElement("div");line.className="student-row";const name=document.createElement("span");name.textContent=s.full_name+" — qarzdorlik: "+(s.debt_amount??0);
+        const inp=document.createElement("input");inp.type="number";inp.min="0";inp.value=String(s.debt_amount??0);inp.style.maxWidth="150px";
+        const save=document.createElement("button");save.textContent="Saqlash";save.className="action-btn";save.addEventListener("click",async()=>{const amount=Number(inp.value);if(!Number.isFinite(amount)||amount<0){alert("Summa noto‘g‘ri.");return;}const {error:er}=await supabaseClient.from("students").update({debt_amount:amount}).eq("id",s.id);if(er)alert(er.message);else showGroupTab("debt");});
+        line.append(name,inp,save);list.append(line);
+      });root.append(list);
+    }else if(tab==="sms"){
+      root.innerHTML='<p class="small">Quyidagi tugma telefoningiz yoki kompyuteringizdagi SMS ilovasini ochadi. Haqiqiy SMS yuborish uchun keyinchalik SMS provayder ulash kerak bo‘ladi.</p><label>Xabar matni</label><textarea id="smsText" rows="4" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px" placeholder="Xabar matnini yozing"></textarea><button id="openSmsApp">SMS ilovasini ochish</button>';
+      byId("openSmsApp").addEventListener("click",()=>{
+        const nums=students.map(s=>s.parent_phone||s.phone).filter(Boolean);
+        if(!nums.length){alert("Telefon raqamlari topilmadi.");return;}
+        const body=encodeURIComponent(byId("smsText").value.trim());
+        location.href="sms:"+nums.join(",")+"?body="+body;
+      });
+    }
+  }catch(e){root.textContent=e.message;}
+}
 
 // MARKAZLAR
 async function loadTeachersForCenter(){
