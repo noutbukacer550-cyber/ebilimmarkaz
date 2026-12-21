@@ -65,6 +65,7 @@ th{background:#eff6ff}
 .data-list{display:grid;gap:10px;margin-top:12px}
 .student-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:9px}
 .student-row small{display:block;color:#64748b;margin-top:4px}
+.credential-box{background:#ecfdf5;border:1px solid #86efac;border-radius:10px;padding:14px;margin:12px 0}.credential-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.credential-line input{flex:1;min-width:180px;margin:0;background:white}.credential-line button{padding:9px 12px;font-size:13px}
 \n@media(max-width:600px){header h1{font-size:23px}.welcome,.login,.dashboard,.management{padding:18px}}
 </style>
 </head>
@@ -135,6 +136,7 @@ th{background:#eff6ff}
         <label for="teacherPrice">Oylik foydalanish narxi</label><input id="teacherPrice" type="number" min="0" step="1000" value="0">
         <label for="teacherStartDate">Foydalanish boshlanish sanasi</label><input id="teacherStartDate" type="date">
         <button type="button" id="saveTeacherButton">O‘qituvchini yaratish</button>
+        <button type="button" id="deleteTeacherButton" class="danger hidden">O‘qituvchini o‘chirish</button>
         <button type="button" id="cancelTeacherButton" class="secondary">Bekor qilish</button>
       </div>
       <div class="table-wrap"><table><thead><tr><th>F.I.Sh.</th><th>Login</th><th>O‘quv markazi</th><th>Tarif</th><th>Oylik narx</th><th>Holati</th><th>Amallar</th></tr></thead>
@@ -195,14 +197,20 @@ th{background:#eff6ff}
         <label for="studentGroup">Guruh</label><select id="studentGroup"><option value="">Guruhni tanlang</option></select>
         <label for="studentDebt">Boshlang‘ich qarzdorlik</label><input id="studentDebt" type="number" min="0" step="1000" value="0">
         <div id="studentAccountFields">
-          <label for="studentPassword">O‘quvchi kabineti uchun parol (kamida 8 belgi)</label>
-          <input id="studentPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Yangi parol kiriting">
-          <p class="small">Login o‘quvchining ism-familiyasidan avtomatik yaratiladi.</p>
+          <div id="studentUsernameWrap" class="hidden">
+            <label for="studentUsername">O‘quvchi logini</label>
+            <input id="studentUsername" autocomplete="off" placeholder="Login">
+          </div>
+          <label for="studentPassword">Parol (yangi o‘quvchi uchun majburiy, tahrirlashda ixtiyoriy)</label>
+          <input id="studentPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Kamida 8 ta belgi">
+          <p class="small" id="studentAccountHint">Login o‘quvchining ism-familiyasidan avtomatik yaratiladi.</p>
         </div>
         <button type="button" id="saveStudentButton">O‘quvchini saqlash</button>
+        <button type="button" id="deleteStudentButton" class="danger hidden">O‘quvchini o‘chirish</button>
         <button type="button" id="cancelStudentButton" class="secondary">Bekor qilish</button>
       </div>
       <p id="studentMessage" aria-live="polite"></p>
+      <div id="studentCredentials" class="credential-box hidden" aria-live="polite"></div>
       <div class="table-wrap"><table><thead><tr><th>F.I.Sh.</th><th>Telefon</th><th>Ota-ona telefoni</th><th>Guruh</th><th>Qarzdorlik</th><th>Amallar</th></tr></thead><tbody id="studentsTable"><tr><td colspan="6">Yuklanmoqda...</td></tr></tbody></table></div>
     </section>
 
@@ -535,13 +543,16 @@ async function loadTeacherStudents(){
   const ids=(groups||[]).map(g=>g.id);
   const table=byId("studentsTable");table.replaceChildren();
   if(!ids.length){table.innerHTML='<tr><td colspan="6">Avval guruh yarating.</td></tr>';return;}
-  const {data,error}=await supabaseClient.from("students").select("id,group_id,full_name,phone,parent_phone,debt_amount").in("group_id",ids).order("full_name");
+  const {data,error}=await supabaseClient.from("students").select("id,group_id,full_name,phone,parent_phone,debt_amount,auth_user_id").in("group_id",ids).order("full_name");
   if(error)throw new Error("O‘quvchilarni yuklashda xato: "+error.message);
+  const authIds=(data||[]).map(x=>x.auth_user_id).filter(Boolean);let profileMap={};
+  if(authIds.length){const {data:profiles,error:pe}=await supabaseClient.from("profiles").select("id,username").in("id",authIds);if(pe)throw new Error("O‘quvchi loginlarini olishda xato: "+pe.message);(profiles||[]).forEach(x=>profileMap[x.id]=x.username||"");}
   (data||[]).forEach(s=>{
+    s.username=profileMap[s.auth_user_id]||"";
     const tr=document.createElement("tr");
     [s.full_name||"—",s.phone||"—",s.parent_phone||"—",groupMap[s.group_id]||"—",String(s.debt_amount??0)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});
     const td=document.createElement("td"),edit=document.createElement("button");
-    edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn";edit.addEventListener("click",()=>editStudent(s));
+    edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn";edit.addEventListener("click",async()=>{await loadGroupOptions(s.group_id);editStudent(s);});
     td.append(edit);tr.append(td);table.append(tr);
   });
   studentMessage("Jami o‘quvchilar: "+(data||[]).length+" ta.");
@@ -549,39 +560,81 @@ async function loadTeacherStudents(){
 function resetStudentForm(){
   editingStudentId=null;byId("studentName").value="";byId("studentPhone").value="";
   byId("parentPhone").value="";byId("studentDebt").value="0";byId("studentGroup").value="";
-  byId("studentPassword").value="";byId("studentAccountFields").classList.remove("hidden");
+  byId("studentPassword").value="";byId("studentUsername").value="";
+  byId("studentUsernameWrap").classList.add("hidden");byId("studentPassword").required=true;
+  byId("studentPassword").placeholder="Kamida 8 ta belgi";
+  byId("studentAccountHint").textContent="Login o‘quvchining ism-familiyasidan avtomatik yaratiladi.";
+  byId("deleteStudentButton").classList.add("hidden");byId("studentCredentials").classList.add("hidden");
   byId("studentFormTitle").textContent="Yangi o‘quvchi";byId("saveStudentButton").textContent="O‘quvchini saqlash";
 }
 function editStudent(s){
   editingStudentId=s.id;byId("studentName").value=s.full_name||"";
   byId("studentPhone").value=s.phone||"";byId("parentPhone").value=s.parent_phone||"";
   byId("studentDebt").value=String(s.debt_amount??0);byId("studentGroup").value=s.group_id||"";
-  byId("studentPassword").value="";byId("studentAccountFields").classList.add("hidden");
+  byId("studentUsername").value=s.username||"";byId("studentUsernameWrap").classList.remove("hidden");
+  byId("studentPassword").value="";byId("studentPassword").required=false;
+  byId("studentPassword").placeholder="Bo‘sh qoldiring — parol o‘zgarmaydi";
+  byId("studentAccountHint").textContent="Loginni o‘zgartirishingiz mumkin. Yangi parol kiritilsa, eski parol almashtiriladi.";
+  byId("deleteStudentButton").classList.remove("hidden");
   byId("studentFormTitle").textContent="O‘quvchini tahrirlash";byId("saveStudentButton").textContent="O‘zgarishlarni saqlash";
   byId("studentForm").classList.remove("hidden");byId("studentForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function copyCredential(value,button){
+  try{await navigator.clipboard.writeText(value);button.textContent="Nusxalandi";setTimeout(()=>button.textContent="Nusxalash",1400);}
+  catch(_){alert("Nusxalash imkoni bo‘lmadi. Matnni qo‘lda belgilang.");}
+}
+function showStudentCredentials(username,password){
+  const root=byId("studentCredentials");root.replaceChildren();root.classList.remove("hidden");
+  const title=document.createElement("strong");title.textContent="O‘quvchi akkaunti yaratildi. Login va parolni xavfsiz saqlang:";root.append(title);
+  [["Login",username],["Parol",password]].forEach(([label,value])=>{
+    const line=document.createElement("div");line.className="credential-line";
+    const name=document.createElement("strong");name.textContent=label+":";
+    const input=document.createElement("input");input.readOnly=true;input.value=value;
+    const copy=document.createElement("button");copy.type="button";copy.textContent="Nusxalash";copy.addEventListener("click",()=>copyCredential(value,copy));
+    line.append(name,input,copy);root.append(line);
+  });
 }
 byId("addStudentButton").addEventListener("click",async()=>{
   try{resetStudentForm();await loadGroupOptions();byId("studentForm").classList.remove("hidden");studentMessage("");}
   catch(e){studentMessage(e.message,true);}
 });
 byId("cancelStudentButton").addEventListener("click",()=>{byId("studentForm").classList.add("hidden");resetStudentForm();});
+byId("deleteStudentButton").addEventListener("click",async()=>{
+  if(!editingStudentId)return;
+  const name=byId("studentName").value.trim();
+  if(!confirm("DIQQAT! "+name+" o‘quvchisini, akkauntini, barcha baholari va davomatlarini butunlay o‘chirmoqchimisiz? Bu amalni qaytarib bo‘lmaydi."))return;
+  const button=byId("deleteStudentButton");button.disabled=true;button.textContent="O‘chirilmoqda...";
+  try{
+    const {data,error}=await supabaseClient.functions.invoke("delete-student",{body:{student_id:editingStudentId}});
+    if(error)throw new Error(error.message||"O‘chirish funksiyasida xato.");
+    if(data?.error||!data?.success)throw new Error(data?.error||"O‘chirish bajarilmadi.");
+    byId("studentForm").classList.add("hidden");resetStudentForm();await loadTeacherStudents();
+    studentMessage(data.message||"O‘quvchi o‘chirildi.");
+    if(currentGroup?.id)await openGroup(currentGroup);
+  }catch(e){studentMessage("O‘chirishda xato: "+e.message,true);}
+  finally{button.disabled=false;button.textContent="O‘quvchini o‘chirish";}
+});
 byId("saveStudentButton").addEventListener("click",async()=>{
   const full_name=byId("studentName").value.trim(),phone=byId("studentPhone").value.trim(),
     parent_phone=byId("parentPhone").value.trim(),group_id=byId("studentGroup").value,
     debt_amount=Number(byId("studentDebt").value||0),password=byId("studentPassword").value,
-    button=byId("saveStudentButton");
+    username=byId("studentUsername").value.trim(),button=byId("saveStudentButton");
   if(!full_name||!phone||!parent_phone||!group_id){studentMessage("F.I.Sh., ikkala telefon raqami va guruhni kiriting.",true);return;}
   if(!Number.isFinite(debt_amount)||debt_amount<0){studentMessage("Qarzdorlik summasi noto‘g‘ri.",true);return;}
   if(!editingStudentId && password.length<8){studentMessage("O‘quvchi paroli kamida 8 ta belgidan iborat bo‘lsin.",true);return;}
+  if(editingStudentId && !/^[a-z0-9_]{3,30}$/i.test(username)){studentMessage("Login 3–30 belgidan iborat bo‘lsin; lotin harflari, raqam va _ ishlating.",true);return;}
+  if(password && password.length<8){studentMessage("Yangi parol kamida 8 ta belgidan iborat bo‘lsin.",true);return;}
   button.disabled=true;button.textContent="Saqlanmoqda...";
   try{
     await getTeacherCenter();
     if(editingStudentId){
-      const payload={full_name,phone,parent_phone,group_id,debt_amount};
-      const result=await supabaseClient.from("students").update(payload).eq("id",editingStudentId);
-      if(result.error)throw result.error;
+      const {data,error}=await supabaseClient.functions.invoke("update-student",{
+        body:{student_id:editingStudentId,full_name,username,phone,parent_phone,group_id,debt_amount,password:password||undefined}
+      });
+      if(error)throw new Error(error.message||"O‘quvchini yangilab bo‘lmadi.");
+      if(data?.error||!data?.success)throw new Error(data?.error||"Yangilash bajarilmadi.");
       byId("studentForm").classList.add("hidden");resetStudentForm();await loadTeacherStudents();
-      studentMessage("O‘quvchi ma’lumotlari saqlandi. Uning login va paroli o‘zgarmadi.");
+      studentMessage(data.message||"O‘quvchi ma’lumotlari yangilandi.");
     }else{
       const {data,error}=await supabaseClient.functions.invoke("create-student",{
         body:{full_name,phone,parent_phone,group_id,debt_amount,password}
@@ -590,7 +643,8 @@ byId("saveStudentButton").addEventListener("click",async()=>{
       if(data?.error)throw new Error(data.error);
       if(!data?.success||!data?.username)throw new Error("Serverdan kutilmagan javob keldi.");
       byId("studentForm").classList.add("hidden");resetStudentForm();await loadTeacherStudents();
-      studentMessage("O‘quvchi akkaunti yaratildi. Login: "+data.username+" | Parolni xavfsiz saqlab, o‘quvchiga yetkazing.");
+      showStudentCredentials(data.username,password);
+      studentMessage("Login va parol faqat hozir ko‘rsatilmoqda. Ularni xavfsiz saqlang.");
     }
     if(currentGroup?.id)await openGroup(currentGroup);
   }catch(e){studentMessage("Saqlashda xato: "+e.message,true);}
@@ -608,9 +662,11 @@ byId("groupDetail").addEventListener("click",e=>{
   const tab=e.target.closest("[data-group-tab]");if(tab)showGroupTab(tab.dataset.groupTab);
 });
 async function fetchGroupStudents(){
-  const {data,error}=await supabaseClient.from("students").select("id,group_id,full_name,phone,parent_phone,debt_amount").eq("group_id",currentGroup.id).order("full_name");
+  const {data,error}=await supabaseClient.from("students").select("id,group_id,full_name,phone,parent_phone,debt_amount,auth_user_id").eq("group_id",currentGroup.id).order("full_name");
   if(error)throw new Error("Guruh o‘quvchilarini olishda xato: "+error.message);
-  currentGroupStudents=data||[];return currentGroupStudents;
+  const ids=(data||[]).map(x=>x.auth_user_id).filter(Boolean);let map={};
+  if(ids.length){const {data:profiles,error:pe}=await supabaseClient.from("profiles").select("id,username").in("id",ids);if(pe)throw pe;(profiles||[]).forEach(x=>map[x.id]=x.username||"");}
+  currentGroupStudents=(data||[]).map(x=>({...x,username:map[x.auth_user_id]||""}));return currentGroupStudents;
 }
 async function showGroupTab(tab){
   const root=byId("groupTabContent");root.replaceChildren();
@@ -759,6 +815,7 @@ function resetTeacherForm(){
   byId("teacherCenter").value="";byId("teacherFree").checked=false;byId("teacherActive").checked=true;
   byId("teacherPrice").value="0";byId("teacherStartDate").value=new Date().toISOString().slice(0,10);
   byId("teacherPassword").required=true;byId("teacherPassword").placeholder="Kamida 8 ta belgi";
+  byId("deleteTeacherButton").classList.add("hidden");
   byId("teacherForm").querySelector("h3").textContent="Yangi o‘qituvchi";
   byId("saveTeacherButton").textContent="O‘qituvchini yaratish";
 }
@@ -767,7 +824,8 @@ function editTeacher(t){
   editingTeacherId=t.id;
   byId("teacherName").value=t.full_name||"";byId("teacherUsername").value=t.username||"";
   byId("teacherPassword").value="";byId("teacherPassword").required=false;
-  byId("teacherPassword").placeholder="Tahrirlashda parol o‘zgarmaydi";
+  byId("teacherPassword").placeholder="Bo‘sh qoldiring — parol o‘zgarmaydi";
+  byId("deleteTeacherButton").classList.remove("hidden");
   byId("teacherCenter").value=t.center_id||"";byId("teacherFree").checked=!!t.is_free;
   byId("teacherActive").checked=t.is_active!==false;
   byId("teacherPrice").value=String(t.monthly_price??0);byId("teacherStartDate").value=t.usage_start_date||"";
@@ -784,6 +842,22 @@ byId("cancelTeacherButton").addEventListener("click",()=>{
   byId("teacherForm").classList.add("hidden");resetTeacherForm();teacherMessage("");
 });
 byId("teacherFree").addEventListener("change",()=>{if(byId("teacherFree").checked)byId("teacherPrice").value="0";});
+
+byId("deleteTeacherButton").addEventListener("click",async()=>{
+  if(!editingTeacherId)return;
+  const name=byId("teacherName").value.trim();
+  if(!confirm("DIQQAT! "+name+" o‘qituvchisining akkaunti va profilini o‘chirmoqchimisiz? Agar markaz yoki baholar bilan bog‘langan bo‘lsa, server o‘chirishni rad etadi."))return;
+  const button=byId("deleteTeacherButton");button.disabled=true;button.textContent="O‘chirilmoqda...";
+  try{
+    await requireOwner();
+    const {data,error}=await supabaseClient.functions.invoke("delete-teacher",{body:{teacher_id:editingTeacherId}});
+    if(error)throw new Error(error.message||"O‘chirish funksiyasida xato.");
+    if(data?.error||!data?.success)throw new Error(data?.error||"O‘chirish bajarilmadi.");
+    byId("teacherForm").classList.add("hidden");resetTeacherForm();await loadTeachersList();
+    teacherMessage(data.message||"O‘qituvchi o‘chirildi.");
+  }catch(e){teacherMessage("O‘chirishda xato: "+e.message,true);}
+  finally{button.disabled=false;button.textContent="O‘qituvchini o‘chirish";}
+});
 
 byId("saveTeacherButton").addEventListener("click",async()=>{
   const full_name=byId("teacherName").value.trim(),username=byId("teacherUsername").value.trim(),password=byId("teacherPassword").value,
