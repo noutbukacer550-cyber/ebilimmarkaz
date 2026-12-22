@@ -6,11 +6,13 @@
 <title>eBilimMarkaz</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172554}
-header{background:#123b72;color:white;padding:22px;text-align:center}
-header h1{margin:0;font-size:28px}
-header p{color:#dbeafe;margin-bottom:0}
-main{max-width:1100px;margin:35px auto;padding:15px}
+body{margin:0;font-family:Arial,sans-serif;background:#eef2f7;color:#243247}
+header.site-header{background:#fff;color:#17365d;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid #dce3ec;box-shadow:0 2px 8px #1725540a;text-align:left}
+.brand h1{margin:0;font-size:23px;color:#17365d}
+.brand p{margin:4px 0 0;color:#718096;font-size:13px}
+.logout-top{padding:7px 13px!important;font-size:12px!important;border-radius:7px!important;background:#f1f5f9!important;color:#475569!important;border:1px solid #d8e0e9!important;width:auto!important;margin:0!important}
+.logout-top:hover{background:#e2e8f0!important}
+main{max-width:1240px;margin:22px auto;padding:15px}
 .welcome,.login,.dashboard{background:white;padding:28px;border-radius:16px;box-shadow:0 4px 18px #00000010;text-align:center}
 h2{color:#123b72}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin-top:25px}
@@ -24,10 +26,24 @@ input,select{width:100%;padding:13px;margin:9px 0;border:1px solid #cbd5e1;borde
 .login button{width:100%;margin-top:12px}
 #message{color:#b45309;min-height:22px}
 .small{font-size:13px;color:#64748b;line-height:1.5}
-.dashboard{display:none;margin-top:25px}
-.dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
-.dashboard-item{background:#eff6ff;border-radius:12px;padding:18px;cursor:pointer}
-.dashboard-item:hover{background:#dbeafe}
+.dashboard{display:none;margin-top:14px;padding:0;background:transparent;box-shadow:none;text-align:left}
+#dashboardTitle{margin:0 0 4px;font-size:23px}
+#dashboardWelcome{margin:0 0 15px;color:#718096;font-size:13px}
+.dashboard-grid{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0 0 18px;padding:7px;background:#fff;border:1px solid #dce3ec;border-radius:10px;box-shadow:0 2px 8px #17255408}
+.dashboard-item{background:transparent;border-radius:7px;padding:11px 16px;cursor:pointer;color:#526176;font-size:14px;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
+.dashboard-item:hover{background:#f1f5f9;color:#17365d}
+.dashboard-item.active{color:#1763b1;background:#eff6ff;border-bottom-color:#1763b1}
+.teacher-home{background:#fff;border:1px solid #dce3ec;border-radius:12px;padding:20px;box-shadow:0 2px 8px #17255408}
+.home-section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.home-section-title h2{margin:0;font-size:19px}
+.home-section-title p{margin:5px 0 0;color:#718096;font-size:13px}
+.home-row{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:#fff;color:#243247;border:1px solid #e2e8f0;border-radius:9px;padding:15px 17px;margin:9px 0}
+.home-row:hover{background:#f7faff;border-color:#bfdbfe}
+.home-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:9px;background:#eff6ff;font-size:21px;flex:none}
+.home-row-text{display:flex;flex-direction:column;gap:4px;flex:1}
+.home-row-text strong{font-size:15px;color:#17365d}
+.home-row-text small{font-size:12px;color:#718096;font-weight:normal}
+.home-arrow{font-size:26px;color:#94a3b8}
 footer{text-align:center;padding:25px;color:#64748b}
 .hidden{display:none!important}
 .management{margin-top:22px;background:white;padding:24px;border-radius:16px;box-shadow:0 4px 18px #00000010;text-align:left}
@@ -76,13 +92,13 @@ th{background:#eff6ff}
 .student-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:9px}
 .student-row small{display:block;color:#64748b;margin-top:4px}
 .credential-box{background:#ecfdf5;border:1px solid #86efac;border-radius:10px;padding:14px;margin:12px 0}.credential-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.credential-line input{flex:1;min-width:180px;margin:0;background:white}.credential-line button{padding:9px 12px;font-size:13px}
-\n@media(max-width:600px){header h1{font-size:23px}.welcome,.login,.dashboard,.management{padding:18px}}
+\n@media(max-width:600px){header.site-header{padding:12px 15px}.brand h1{font-size:20px}.welcome,.login,.management{padding:18px}.dashboard-grid{overflow-x:auto;flex-wrap:nowrap}.dashboard-item{padding:10px 12px;font-size:13px}.teacher-home{padding:14px}.home-row{padding:12px}}
 </style>
 </head>
 <body>
-<header>
-  <h1>📘 eBilimMarkaz</h1>
-  <p>Bilim sari ishonchli qadam!</p>
+<header class="site-header">
+  <div class="brand"><h1>📘 eBilimMarkaz</h1><p>Bilim sari ishonchli qadam!</p></div>
+  <button type="button" id="logoutButton" class="logout-top hidden">Chiqish ↗</button>
 </header>
 <main>
   <section class="welcome" id="welcome">
@@ -112,7 +128,12 @@ th{background:#eff6ff}
   <section class="dashboard" id="dashboard">
     <h2 id="dashboardTitle">Kabinet</h2>
     <p id="dashboardWelcome"></p>
-    <div class="dashboard-grid" id="dashboardGrid"></div>
+    <nav class="dashboard-grid" id="dashboardGrid" aria-label="Kabinet bo‘limlari"></nav>
+    <section id="teacherHome" class="teacher-home hidden">
+      <div class="home-section-title"><div><h2>Asosiy menyu</h2><p>Guruhlar va o‘quvchilar boshqaruvi</p></div></div>
+      <button type="button" class="home-row" data-open-section="Guruhlarim"><span class="home-icon">📚</span><span class="home-row-text"><strong>Guruhlarim</strong><small>Guruhlarni ko‘rish, yaratish va boshqarish</small></span><span class="home-arrow">›</span></button>
+      <button type="button" class="home-row" data-open-section="O‘quvchilar"><span class="home-icon">🎓</span><span class="home-row-text"><strong>O‘quvchilarim</strong><small>O‘quvchilar ro‘yxati va ma’lumotlari</small></span><span class="home-arrow">›</span></button>
+    </section>
 
     <section id="centersPanel" class="management hidden">
       <div class="management-header"><h2>🏫 O‘quv markazlari</h2><button type="button" id="addCenterButton">+ Yangi markaz</button></div>
@@ -249,7 +270,6 @@ th{background:#eff6ff}
       <div class="table-wrap"><table><thead><tr><th>F.I.Sh.</th><th>Telefon</th><th>Ota-ona telefoni</th><th>Guruh</th><th>Qarzdorlik</th><th>Amallar</th></tr></thead><tbody id="studentsTable"><tr><td colspan="6">Yuklanmoqda...</td></tr></tbody></table></div>
     </section>
 
-    <button type="button" id="logoutButton" style="margin-top:22px">Tizimdan chiqish</button>
   </section>
 </main>
 <footer>© 2026 eBilimMarkaz</footer>
@@ -360,16 +380,19 @@ async function login(){
 
 function showDashboard(user,role){
   byId("welcome").classList.add("hidden");byId("publicCards").classList.add("hidden");byId("login").style.display="none";byId("dashboard").style.display="block";
+  byId("logoutButton").classList.remove("hidden");
   const titles={owner_admin:"Platforma egasi — Admin kabineti",teacher:"O‘qituvchi kabineti",student:"O‘quvchi kabineti"};
   byId("dashboardTitle").textContent=titles[role]||"Kabinet";
   byId("dashboardWelcome").textContent="Tizimga muvaffaqiyatli kirdingiz: "+(user.email||"");
-  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Guruhlarim","O‘quvchilar","Davomat","Baholar"]:["Mening natijalarim","Davomatim","Dars jadvalim"];
+  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
-  items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;grid.appendChild(div);});
+  items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
+  byId("teacherHome").classList.toggle("hidden",role!=="teacher");
   byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("materialsPanel").classList.add("hidden");
 }
 async function logout(){
   if(supabaseClient)await supabaseClient.auth.signOut();
+  byId("logoutButton").classList.add("hidden");
   byId("dashboard").style.display="none";byId("welcome").classList.remove("hidden");byId("publicCards").classList.remove("hidden");
   byId("email").value="";byId("password").value="";byId("login").style.display="none";
   byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("groupForm").classList.add("hidden");byId("centerForm").classList.add("hidden");byId("teacherForm").classList.add("hidden");resetTeacherForm();
@@ -392,7 +415,11 @@ async function requireOwner(){
 
 byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
-  if(item.textContent.trim()==="O‘quv markazlari"){
+  document.querySelectorAll(".dashboard-item").forEach(x=>x.classList.toggle("active",x===item));
+  if(item.textContent.trim()==="Asosiy"){
+    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel"].forEach(id=>byId(id).classList.add("hidden"));
+    byId("teacherHome").classList.remove("hidden");
+  }else if(item.textContent.trim()==="O‘quv markazlari"){
     if(!supabaseClient){centerMessage("Supabase bilan ulanish sozlanmagan.",true);return;}
     try{await requireOwner();byId("centersPanel").classList.remove("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");await loadTeachersForCenter();await loadCenters();byId("centersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){centerMessage(error.message,true);}
@@ -401,6 +428,7 @@ byId("dashboardGrid").addEventListener("click",async event=>{
     try{await requireOwner();byId("teachersPanel").classList.remove("hidden");byId("centersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");await loadCentersForTeacher();await loadTeachersList();byId("teachersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){teacherMessage(error.message,true);}
   }else if(item.textContent.trim()==="Dars materiallari"){
+    byId("teacherHome").classList.add("hidden");
     try{
       await requireOwner();
       ["centersPanel","teachersPanel","groupsPanel","studentsPanel"].forEach(id=>byId(id).classList.add("hidden"));
@@ -408,6 +436,7 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       byId("materialsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){alert(error.message);}
   }else if(item.textContent.trim()==="Guruhlarim"){
+    byId("teacherHome").classList.add("hidden");
     try{
       await ensureSupabaseClient();
       const {data:userData,error:userError}=await supabaseClient.auth.getUser();
@@ -421,6 +450,7 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       byId("groupsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){groupMessage(error.message,true);}
   }else if(item.textContent.trim()==="O‘quvchilar"){
+    byId("teacherHome").classList.add("hidden");
     try{
       await ensureSupabaseClient();
       await getTeacherCenter();
@@ -433,6 +463,13 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       byId("studentsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){studentMessage(error.message,true);}
   }
+});
+
+byId("teacherHome").addEventListener("click",e=>{
+  const row=e.target.closest("[data-open-section]");if(!row)return;
+  const wanted=row.dataset.openSection;
+  const target=[...byId("dashboardGrid").querySelectorAll(".dashboard-item")].find(x=>x.textContent.trim()===wanted);
+  if(target)target.click();
 });
 
 // O‘QITUVCHI GURUHLARI
