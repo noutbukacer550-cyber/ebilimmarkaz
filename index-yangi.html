@@ -92,13 +92,47 @@ th{background:#eff6ff}
 .student-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:9px}
 .student-row small{display:block;color:#64748b;margin-top:4px}
 .credential-box{background:#ecfdf5;border:1px solid #86efac;border-radius:10px;padding:14px;margin:12px 0}.credential-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.credential-line input{flex:1;min-width:180px;margin:0;background:white}.credential-line button{padding:9px 12px;font-size:13px}
-\n@media(max-width:600px){header.site-header{padding:12px 15px}.brand h1{font-size:20px}.welcome,.login,.management{padding:18px}.dashboard-grid{overflow-x:auto;flex-wrap:nowrap}.dashboard-item{padding:10px 12px;font-size:13px}.teacher-home{padding:14px}.home-row{padding:12px}}
+
+@media(max-width:600px){header.site-header{padding:12px 15px}.brand h1{font-size:20px}.welcome,.login,.management{padding:18px}.dashboard-grid{overflow-x:auto;flex-wrap:nowrap}.dashboard-item{padding:10px 12px;font-size:13px}.teacher-home{padding:14px}.home-row{padding:12px}}
+
+/* O‘qituvchi paneli: namunadagi yashil dizayn */
+.header-actions{display:flex;align-items:center;gap:9px}
+.profile-badge{display:inline-flex;align-items:center;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:13px;padding:8px 10px;border:1px solid #ffffff55;border-radius:8px}
+body{background:#eef3f1;color:#17312b;font-family:"Segoe UI",Arial,sans-serif}
+header.site-header{background:#14624f;color:#fff;padding:15px max(16px,calc((100% - 1152px)/2));border:0;box-shadow:none;min-height:74px}
+.brand h1{color:#fff;font-size:23px}.brand p{color:#d8e9e3}
+#logoutButton{background:#fff!important;color:#14624f!important;border:1px solid #d5e0dc!important;border-radius:8px!important;padding:8px 14px!important;font-size:13px!important;font-weight:600}
+main{max-width:1184px;margin:0 auto;padding:22px 16px}
+.welcome,.login,.management,.teacher-home{background:#fff;border:1px solid #d5e0dc;border-radius:14px;box-shadow:0 3px 14px #17312b0d}
+.dashboard{margin-top:0;padding:0}
+#dashboardTitle{font-size:21px;color:#17312b;margin:2px 0 3px}
+#dashboardWelcome{color:#5d736d;margin-bottom:15px}
+.dashboard-grid{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 18px;padding:7px;background:#14624f;border:0;border-radius:12px;box-shadow:none}
+.dashboard-item{color:#edf7f3;padding:12px 17px;border-radius:8px 8px 0 0;border-bottom:4px solid transparent;font-size:14px}
+.dashboard-item:hover{background:#ffffff20;color:#fff}
+.dashboard-item.active{background:#eef3f1;color:#17312b;border-bottom-color:#ffc94a}
+.teacher-home{padding:20px}
+.home-section-title h2,.management h2{color:#17312b}
+.home-row{border-color:#d5e0dc;border-radius:12px;padding:16px;background:#fff}
+.home-row:hover{background:#f4f8f6;border-color:#9bb9ae}
+.home-icon{background:#e8f2ee;color:#14624f}
+button{background:#14624f;border-radius:8px}button:hover{background:#0e4d3e}
+input,select,textarea{border-color:#d5e0dc;border-radius:8px}
+th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
+.form-panel,.group-card{background:#f7faf8;border-color:#d5e0dc}
+.notice{background:#edf5f1;color:#285b4e;border:1px solid #d5e5dd}
+.group-detail{border-color:#d5e0dc}
+.material-card{background:#f7faf8;border-color:#d5e0dc}
+.material-file{background:#edf5f1;border-color:#9bb9ae}
+.action-btn.secondary,.secondary{background:#71847d}
+@media(max-width:600px){header.site-header{padding:12px 14px}.brand h1{font-size:19px}main{padding:14px 10px}.dashboard-grid{margin:0 0 14px}.dashboard-item{padding:10px 13px;font-size:13px}.teacher-home,.management{padding:15px}.header-actions{gap:6px}.profile-badge{max-width:135px;font-size:11px;padding:7px}}
+
 </style>
 </head>
 <body>
 <header class="site-header">
   <div class="brand"><h1>📘 eBilimMarkaz</h1><p>Bilim sari ishonchli qadam!</p></div>
-  <button type="button" id="logoutButton" class="logout-top hidden">Chiqish ↗</button>
+  <div class="header-actions"><span id="profileBadge" class="profile-badge">👤 Profil</span><button type="button" id="logoutButton" class="logout-top hidden">Chiqish ↗</button></div>
 </header>
 <main>
   <section class="welcome" id="welcome">
@@ -384,9 +418,11 @@ function showDashboard(user,role){
   const titles={owner_admin:"Platforma egasi — Admin kabineti",teacher:"O‘qituvchi kabineti",student:"O‘quvchi kabineti"};
   byId("dashboardTitle").textContent=titles[role]||"Kabinet";
   byId("dashboardWelcome").textContent="Tizimga muvaffaqiyatli kirdingiz: "+(user.email||"");
+  byId("profileBadge").textContent="👤 "+(user.email||"Profil");
   const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
+  if(grid.firstElementChild)grid.firstElementChild.classList.add("active");
   byId("teacherHome").classList.toggle("hidden",role!=="teacher");
   byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("materialsPanel").classList.add("hidden");
 }
@@ -1010,10 +1046,11 @@ byId("checkGameFile").addEventListener("click",()=>{
 byId("checkWordFile").addEventListener("click",()=>{
   const f=byId("wordFile").files[0];
   if(!f){byId("wordFileStatus").textContent="Avval Word faylni tanlang.";return;}
-  if(!/\\.docx?$/i.test(f.name)){byId("wordFileStatus").textContent="Xato: faqat .doc yoki .docx fayl tanlang.";return;}
+  if(!/\.docx?$/i.test(f.name)){byId("wordFileStatus").textContent="Xato: faqat .doc yoki .docx fayl tanlang.";return;}
   byId("wordFileStatus").textContent="Fayl formati to‘g‘ri. Saqlash funksiyasi Supabase bosqichida ulanadi.";
 });
-\nbyId("openLoginButton").addEventListener("click",showLogin);
+
+byId("openLoginButton").addEventListener("click",showLogin);
 byId("loginButton").addEventListener("click",login);
 byId("logoutButton").addEventListener("click",logout);
 checkExistingSession();
