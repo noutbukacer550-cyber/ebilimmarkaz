@@ -247,26 +247,34 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
     </section>
     <section id="materialsPanel" class="management hidden">
       <div class="management-header"><h2>📂 Dars materiallari</h2><span class="small">HTML o‘yinlar va Word hujjatlar</span></div>
-      <div class="notice">Bu bosqichda material qo‘shish oynasining HTML ko‘rinishi tayyorlanadi. Fayllar hozircha serverga yuklanmaydi. Keyingi bosqichda Supabase Storage orqali guruhga biriktirib saqlaymiz.</div>
+      <div class="notice">HTML o‘yin va Word hujjatlarni kerakli guruhga biriktiring. O‘quvchilar faqat o‘z guruhidagi materiallarni ko‘radi.</div>
       <div class="materials-grid">
         <div class="material-card">
           <h3>🎮 HTML o‘yin qo‘shish</h3>
-          <label for="gameGroup">Qaysi guruh uchun?</label><select id="gameGroup"><option value="">Guruhlar Supabase ulangach yuklanadi</option></select>
+          <label for="gameGroup">Qaysi guruh uchun?</label><select id="gameGroup"><option value="">Guruh tanlang</option></select>
           <label for="gameTitle">O‘yin nomi</label><input id="gameTitle" maxlength="100" placeholder="Masalan: Ingliz tili — Present Simple">
           <label for="gameFile">HTML fayl</label><div class="material-file"><input id="gameFile" type="file" accept=".html,text/html"></div>
           <p class="material-status" id="gameFileStatus" aria-live="polite">Hozircha fayl tanlanmagan.</p>
-          <button type="button" id="checkGameFile">Faylni tekshirish</button>
+          <button type="button" id="checkGameFile">HTML o‘yinni yuklash</button>
         </div>
         <div class="material-card">
           <h3>📄 Word hujjat qo‘shish</h3>
-          <label for="wordGroup">Qaysi guruh uchun?</label><select id="wordGroup"><option value="">Guruhlar Supabase ulangach yuklanadi</option></select>
+          <label for="wordGroup">Qaysi guruh uchun?</label><select id="wordGroup"><option value="">Guruh tanlang</option></select>
           <label for="wordTitle">Hujjat nomi</label><input id="wordTitle" maxlength="100" placeholder="Masalan: 5-mavzu — uyga vazifa">
           <label for="wordFile">Word fayl (.doc yoki .docx)</label><div class="material-file"><input id="wordFile" type="file" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
           <p class="material-status" id="wordFileStatus" aria-live="polite">Hozircha fayl tanlanmagan.</p>
-          <button type="button" id="checkWordFile">Faylni tekshirish</button>
+          <button type="button" id="checkWordFile">Word hujjatni yuklash</button>
         </div>
       </div>
-      <p class="small">Muhim: o‘quvchilar faqat o‘z guruhiga tegishli materiallarni ko‘rishi uchun keyingi Supabase bosqichida guruh identifikatori, Storage va RLS xavfsizlik qoidalari ulanadi.</p>
+      <h3 class="grade-section-title">Yuklangan materiallar</h3>
+      <div id="adminMaterialsList" class="data-list"><p class="small">Materiallar yuklanmoqda...</p></div>
+      <p id="materialsMessage" class="material-status" aria-live="polite"></p>
+    </section>
+    <section id="studentMaterialsPanel" class="management hidden">
+      <div class="management-header"><h2>📚 Dars materiallarim</h2></div>
+      <p class="small">Bu yerda faqat sizning guruhingizga biriktirilgan o‘yin va hujjatlar ko‘rinadi.</p>
+      <div id="studentMaterialsList" class="data-list"></div>
+      <p id="studentMaterialsMessage" class="material-status" aria-live="polite"></p>
     </section>
     <section id="groupsPanel" class="management hidden">
       <div class="management-header">
@@ -470,12 +478,12 @@ function showDashboard(user,role){
   byId("dashboardTitle").textContent=titles[role]||"Kabinet";
   byId("dashboardWelcome").textContent="Tizimga muvaffaqiyatli kirdingiz: "+(user.email||"");
   byId("profileBadge").textContent="👤 "+(user.email||"Profil");
-  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim"];
+  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim","Materiallarim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
   if(grid.firstElementChild)grid.firstElementChild.classList.add("active");
   byId("teacherHome").classList.toggle("hidden",role!=="teacher");
-  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("materialsPanel").classList.add("hidden");byId("reportPanel").classList.add("hidden");
+  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("materialsPanel").classList.add("hidden");byId("studentMaterialsPanel").classList.add("hidden");byId("reportPanel").classList.add("hidden");
 }
 async function logout(){
   if(supabaseClient)await supabaseClient.auth.signOut();
@@ -504,7 +512,7 @@ byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
   document.querySelectorAll(".dashboard-item").forEach(x=>x.classList.toggle("active",x===item));
   if(item.textContent.trim()==="Asosiy"){
-    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
+    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     byId("teacherHome").classList.remove("hidden");
   }else if(item.textContent.trim()==="O‘quv markazlari"){
     if(!supabaseClient){centerMessage("Supabase bilan ulanish sozlanmagan.",true);return;}
@@ -520,6 +528,8 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       await requireOwner();
       ["centersPanel","teachersPanel","groupsPanel","studentsPanel"].forEach(id=>byId(id).classList.add("hidden"));
       byId("materialsPanel").classList.remove("hidden");
+      await loadAdminMaterialOptions();
+      await loadAdminMaterials();
       byId("materialsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){alert(error.message);}
   }else if(item.textContent.trim()==="Guruhlarim"){
@@ -549,6 +559,11 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       await loadGroupOptions();
       byId("studentsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){studentMessage(error.message,true);}
+  }else if(item.textContent.trim()==="Materiallarim"){
+    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
+    byId("studentMaterialsPanel").classList.remove("hidden");
+    try{await loadStudentMaterials();byId("studentMaterialsPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    catch(error){byId("studentMaterialsMessage").textContent="Materiallarni yuklashda xato: "+error.message;}
   }else if(item.textContent.trim()==="Hisobot"){
     byId("teacherHome").classList.add("hidden");
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel"].forEach(id=>byId(id).classList.add("hidden"));
@@ -1004,12 +1019,7 @@ async function showGroupTab(tab){
         line.append(name,inp,save);list.append(line);
       });root.append(list);
     }else if(tab==="games" || tab==="documents"){
-      const note=document.createElement("div");
-      note.className="material-tab-note";
-      note.textContent=tab==="games"
-        ?"🎮 Bu guruhga biriktirilgan HTML o‘yinlar shu yerda ko‘rinadi. O‘yinlarni yuklash va ro‘yxatni ko‘rsatish Supabase Storage ulangach ishlaydi."
-        :"📄 Bu guruhga biriktirilgan Word hujjatlar (.doc, .docx) shu yerda ko‘rinadi. Hujjatlarni yuklash va ro‘yxatni ko‘rsatish Supabase Storage ulangach ishlaydi.";
-      root.append(note);
+      await renderGroupMaterials(root,tab==="games"?"game":"document");
     }else if(tab==="sms"){
       root.innerHTML='<p class="small">Quyidagi tugma telefoningiz yoki kompyuteringizdagi SMS ilovasini ochadi. Haqiqiy SMS yuborish uchun keyinchalik SMS provayder ulash kerak bo‘ladi.</p><label>Xabar matni</label><textarea id="smsText" rows="4" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px" placeholder="Xabar matnini yozing"></textarea><button id="openSmsApp">SMS ilovasini ochish</button>';
       byId("openSmsApp").addEventListener("click",()=>{
@@ -1022,6 +1032,132 @@ async function showGroupTab(tab){
   }catch(e){root.textContent=e.message;}
 }
 
+
+
+/* DARS MATERIALLARI — SUPABASE STORAGE */
+function materialStatus(message,error=false){
+  const el=byId("materialsMessage");if(el){el.textContent=message;el.style.color=error?"#dc2626":"#15803d";}
+}
+async function loadAdminMaterialOptions(){
+  await requireOwner();
+  const [gr,ce]=await Promise.all([
+    supabaseClient.from("study_groups").select("id,name,center_id").order("name"),
+    supabaseClient.from("centers").select("id,name")
+  ]);
+  if(gr.error)throw new Error("Guruhlarni olishda xato: "+gr.error.message);
+  if(ce.error)throw new Error("Markazlarni olishda xato: "+ce.error.message);
+  const centerNames={};(ce.data||[]).forEach(c=>centerNames[c.id]=c.name);
+  ["gameGroup","wordGroup"].forEach(id=>{
+    const sel=byId(id),old=sel.value;sel.replaceChildren(new Option("Guruh tanlang",""));
+    (gr.data||[]).forEach(g=>sel.add(new Option((centerNames[g.center_id]||"Markaz")+" — "+g.name,g.id)));
+    if([...sel.options].some(o=>o.value===old))sel.value=old;
+  });
+}
+function safeMaterialFilename(name){
+  return String(name||"fayl").normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-100)||"fayl";
+}
+async function uploadLessonMaterial(kind){
+  const isGame=kind==="game",groupId=byId(isGame?"gameGroup":"wordGroup").value;
+  const title=byId(isGame?"gameTitle":"wordTitle").value.trim();
+  const file=byId(isGame?"gameFile":"wordFile").files[0];
+  const button=byId(isGame?"checkGameFile":"checkWordFile");
+  const status=byId(isGame?"gameFileStatus":"wordFileStatus");
+  if(!groupId||!title||!file){status.textContent="Guruh, nom va faylni tanlang.";return;}
+  const ext=(file.name.split(".").pop()||"").toLowerCase();
+  if(isGame&&ext!=="html"){status.textContent="Faqat .html fayl yuklash mumkin.";return;}
+  if(!isGame&&!["doc","docx"].includes(ext)){status.textContent="Faqat .doc yoki .docx fayl yuklash mumkin.";return;}
+  if(file.size>50*1024*1024){status.textContent="Fayl hajmi 50 MB dan oshmasligi kerak.";return;}
+  button.disabled=true;button.textContent="Yuklanmoqda...";status.textContent="Fayl serverga yuklanmoqda...";
+  try{
+    const user=await requireOwner();
+    const {data:group,error:groupError}=await supabaseClient.from("study_groups").select("id,center_id").eq("id",groupId).single();
+    if(groupError||!group)throw new Error("Tanlangan guruh topilmadi.");
+    const path=groupId+"/"+Date.now()+"_"+safeMaterialFilename(file.name);
+    const {error:uploadError}=await supabaseClient.storage.from("lesson-materials").upload(path,file,{upsert:false,contentType:file.type||undefined});
+    if(uploadError)throw uploadError;
+    const {error:insertError}=await supabaseClient.from("lesson_materials").insert({
+      group_id:groupId,center_id:group.center_id,uploaded_by:user.id,title,
+      material_type:kind,original_filename:file.name,storage_path:path
+    });
+    if(insertError){
+      await supabaseClient.storage.from("lesson-materials").remove([path]);
+      throw insertError;
+    }
+    status.textContent="Muvaffaqiyatli yuklandi: "+file.name;
+    byId(isGame?"gameTitle":"wordTitle").value="";
+    byId(isGame?"gameFile":"wordFile").value="";
+    await loadAdminMaterials();
+    materialStatus("Material guruhga biriktirildi.");
+  }catch(error){status.textContent="Yuklashda xato: "+(error.message||"Noma’lum xato");}
+  finally{button.disabled=false;button.textContent=isGame?"HTML o‘yinni yuklash":"Word hujjatni yuklash";}
+}
+async function loadAdminMaterials(){
+  const root=byId("adminMaterialsList");if(!root)return;root.replaceChildren();
+  const {data,error}=await supabaseClient.from("lesson_materials")
+    .select("id,title,material_type,original_filename,storage_path,group_id,created_at,study_groups(name)")
+    .order("created_at",{ascending:false});
+  if(error)throw new Error("Materiallar ro‘yxatini olishda xato: "+error.message);
+  if(!data?.length){root.textContent="Hozircha material yuklanmagan.";return;}
+  data.forEach(m=>{
+    const row=document.createElement("div");row.className="student-row";
+    const info=document.createElement("span");info.textContent=(m.material_type==="game"?"🎮 ":"📄 ")+m.title+" — "+(m.study_groups?.name||"Guruh")+" ("+m.original_filename+")";
+    const del=document.createElement("button");del.type="button";del.className="action-btn danger";del.textContent="O‘chirish";
+    del.addEventListener("click",async()=>{
+      if(!confirm(m.title+" materialini o‘chirasizmi?"))return;
+      del.disabled=true;
+      const {error:se}=await supabaseClient.storage.from("lesson-materials").remove([m.storage_path]);
+      if(se){materialStatus("Faylni o‘chirishda xato: "+se.message,true);del.disabled=false;return;}
+      const {error:de}=await supabaseClient.from("lesson_materials").delete().eq("id",m.id);
+      if(de){materialStatus("Ro‘yxatdan o‘chirishda xato: "+de.message,true);del.disabled=false;return;}
+      await loadAdminMaterials();materialStatus("Material o‘chirildi.");
+    });
+    row.append(info,del);root.append(row);
+  });
+}
+async function renderGroupMaterials(root,kind){
+  root.textContent="Materiallar yuklanmoqda...";
+  const {data,error}=await supabaseClient.from("lesson_materials")
+    .select("id,title,original_filename,storage_path,created_at")
+    .eq("group_id",currentGroup.id).eq("material_type",kind).order("created_at",{ascending:false});
+  if(error)throw new Error("Materiallarni olishda xato: "+error.message);
+  root.replaceChildren();
+  if(!data?.length){root.textContent=kind==="game"?"Bu guruhga hali HTML o‘yin biriktirilmagan.":"Bu guruhga hali Word hujjat biriktirilmagan.";return;}
+  for(const m of data){
+    const row=document.createElement("div");row.className="student-row";
+    const name=document.createElement("span");name.textContent=(kind==="game"?"🎮 ":"📄 ")+m.title+" — "+m.original_filename;
+    const link=document.createElement("a");link.textContent=kind==="game"?"O‘yinni ochish":"Yuklab olish";link.target="_blank";link.rel="noopener noreferrer";
+    const {data:signed,error:signedError}=await supabaseClient.storage.from("lesson-materials").createSignedUrl(m.storage_path,300,{download:kind==="document"});
+    if(signedError){link.textContent="Havola olinmadi";link.removeAttribute("href");}
+    else link.href=signed.signedUrl;
+    row.append(name,link);root.append(row);
+  }
+}
+async function loadStudentMaterials(){
+  await ensureSupabaseClient();
+  const {data:auth,error:authError}=await supabaseClient.auth.getUser();
+  if(authError||!auth.user)throw new Error("O‘quvchi sessiyasi topilmadi.");
+  if(auth.user.app_metadata?.role!=="student")throw new Error("Bu bo‘lim faqat o‘quvchilar uchun.");
+  const {data:student,error}=await supabaseClient.from("students").select("group_id").eq("auth_user_id",auth.user.id).single();
+  if(error||!student)throw new Error("Sizga biriktirilgan guruh topilmadi.");
+  const root=byId("studentMaterialsList");root.replaceChildren();
+  const {data,error:materialsError}=await supabaseClient.from("lesson_materials")
+    .select("id,title,material_type,original_filename,storage_path,created_at")
+    .eq("group_id",student.group_id).order("created_at",{ascending:false});
+  if(materialsError)throw new Error("Materiallarni olishda xato: "+materialsError.message);
+  if(!data?.length){root.textContent="Guruhingizga hali dars materiali yuklanmagan.";return;}
+  for(const m of data){
+    const row=document.createElement("div");row.className="student-row";
+    const info=document.createElement("span");info.textContent=(m.material_type==="game"?"🎮 ":"📄 ")+m.title+" — "+m.original_filename;
+    const link=document.createElement("a");link.target="_blank";link.rel="noopener noreferrer";
+    const {data:signed,error:signedError}=await supabaseClient.storage.from("lesson-materials").createSignedUrl(m.storage_path,300,{download:m.material_type==="document"});
+    if(signedError){link.textContent="Fayl havolasini olishda xato";}
+    else{link.href=signed.signedUrl;link.textContent=m.material_type==="game"?"O‘yinni ochish":"Yuklab olish";}
+    row.append(info,link);root.append(row);
+  }
+  byId("studentMaterialsMessage").textContent=data.length+" ta material topildi.";
+}
+byId("checkGameFile").addEventListener("click",()=>uploadLessonMaterial("game"));
+byId("checkWordFile").addEventListener("click",()=>uploadLessonMaterial("document"));
 
 function reportMoney(value){return new Intl.NumberFormat("uz-UZ").format(Math.round(Number(value)||0))+" so‘m";}
 function reportDateKey(date){const d=new Date(date.getTime()-date.getTimezoneOffset()*60000);return d.toISOString().slice(0,10);}
