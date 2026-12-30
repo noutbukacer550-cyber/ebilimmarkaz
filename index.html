@@ -830,12 +830,16 @@ async function showGroupTab(tab){
         row.append(info,edit);list.append(row);
       });root.append(list);
     }else if(tab==="grades"){
-      root.innerHTML='<p class="small">Har bir o‘quvchiga alohida qatorda 0–100 oralig‘ida ball va izoh kiriting. Saqlash yangi baho tarixini qo‘shadi.</p><div id="gradeEntryList" class="grade-entry-list"></div><h3 class="grade-section-title">So‘nggi baholar</h3><div id="gradeList" class="data-list"></div>';
+      root.innerHTML='<p class="small">Har bir o‘quvchiga 0–100 oralig‘ida ball va izoh kiriting. So‘ng bitta tugma orqali barcha kiritilgan baholarni saqlang.</p><div id="gradeEntryList" class="grade-entry-list"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="saveAllGrades" class="primary-btn">Barchasini saqlash</button></div><div id="gradeSaveStatus" class="small" style="margin-top:8px"></div><h3 class="grade-section-title">So‘nggi baholar</h3><div id="gradeList" class="data-list"></div>';
       const entryList=byId("gradeEntryList");
       const gradeList=byId("gradeList");
+      const saveAll=byId("saveAllGrades");
+      const saveStatus=byId("gradeSaveStatus");
+      const pending=[];
       if(!students.length){
         entryList.textContent="Bu guruhda hozircha o‘quvchilar yo‘q.";
-        gradeList.remove();
+        saveAll.disabled=true;
+        gradeList.textContent="Baholar mavjud emas.";
       }else{
         const studentIds=students.map(s=>s.id);
         const {data,error}=await supabaseClient.from("grades")
@@ -849,7 +853,6 @@ async function showGroupTab(tab){
         students.forEach(s=>{
           const row=document.createElement("div");
           row.className="grade-entry-row";
-
           const name=document.createElement("div");
           name.className="grade-student-name";
           name.textContent=s.full_name||"Nomsiz o‘quvchi";
@@ -863,50 +866,61 @@ async function showGroupTab(tab){
           const score=document.createElement("input");
           score.className="grade-score-input";
           score.type="number";score.min="0";score.max="100";score.step="1";
-          score.placeholder="0–100";score.setAttribute("aria-label",s.full_name+" uchun ball");
+          score.placeholder="Ball";score.setAttribute("aria-label",s.full_name+" uchun ball");
 
           const note=document.createElement("input");
           note.className="grade-note-input";
           note.type="text";note.maxLength=500;note.placeholder="Izoh (ixtiyoriy)";
           note.setAttribute("aria-label",s.full_name+" uchun izoh");
 
-          const save=document.createElement("button");
-          save.type="button";save.className="grade-save-btn";save.textContent="Saqlash";
-
           const status=document.createElement("div");
           status.className="grade-row-status";
-          save.addEventListener("click",async()=>{
-            const raw=score.value.trim();
-            const value=Number(raw);
-            if(raw===""||!Number.isInteger(value)||value<0||value>100){
-              status.style.color="#dc2626";
-              status.textContent="Ballni 0 dan 100 gacha butun son qilib kiriting.";
-              score.focus();return;
-            }
-            save.disabled=true;save.textContent="...";
-            status.style.color="#64748b";status.textContent="Saqlanmoqda...";
-            try{
-              await getTeacherCenter();
-              const {error:saveError}=await supabaseClient.from("grades").insert({
-                student_id:s.id,
-                teacher_id:currentTeacherId,
-                score:value,
-                max_score:100,
-                description:note.value.trim()||null,
-                grade_date:new Date().toISOString().slice(0,10)
-              });
-              if(saveError)throw saveError;
-              status.style.color="#15803d";status.textContent="Saqlandi ✓";
-              await showGroupTab("grades");
-            }catch(err){
-              status.style.color="#dc2626";
-              status.textContent="Saqlanmadi: "+(err.message||"Noma’lum xato");
-              save.disabled=false;save.textContent="Saqlash";
-            }
-          });
-
-          row.append(name,score,note,save,status);
+          score.addEventListener("input",()=>{status.textContent="";});
+          note.addEventListener("input",()=>{status.textContent="";});
+          row.append(name,score,note,status);
           entryList.append(row);
+          pending.push({student:s,score,note,status});
+        });
+
+        saveAll.addEventListener("click",async()=>{
+          const filled=pending.filter(p=>p.score.value.trim()!=="");
+          if(!filled.length){
+            saveStatus.style.color="#dc2626";
+            saveStatus.textContent="Saqlash uchun kamida bitta o‘quvchiga ball kiriting.";
+            return;
+          }
+          const invalid=filled.find(p=>{
+            const v=Number(p.score.value);
+            return !Number.isInteger(v)||v<0||v>100;
+          });
+          if(invalid){
+            saveStatus.style.color="#dc2626";
+            saveStatus.textContent=(invalid.student.full_name||"O‘quvchi")+" uchun ball 0 dan 100 gacha butun son bo‘lishi kerak.";
+            invalid.score.focus();return;
+          }
+          saveAll.disabled=true;saveAll.textContent="Saqlanmoqda...";
+          saveStatus.style.color="#64748b";
+          saveStatus.textContent="Baholar saqlanmoqda...";
+          try{
+            await getTeacherCenter();
+            const rows=filled.map(p=>({
+              student_id:p.student.id,
+              teacher_id:currentTeacherId,
+              score:Number(p.score.value),
+              max_score:100,
+              description:p.note.value.trim()||null,
+              grade_date:new Date().toISOString().slice(0,10)
+            }));
+            const {error:saveError}=await supabaseClient.from("grades").insert(rows);
+            if(saveError)throw saveError;
+            saveStatus.style.color="#15803d";
+            saveStatus.textContent=filled.length+" ta o‘quvchining bahosi muvaffaqiyatli saqlandi.";
+            await showGroupTab("grades");
+          }catch(err){
+            saveStatus.style.color="#dc2626";
+            saveStatus.textContent="Saqlashda xato: "+(err.message||"Noma’lum xato");
+            saveAll.disabled=false;saveAll.textContent="Barchasini saqlash";
+          }
         });
 
         if(!(data||[]).length){
