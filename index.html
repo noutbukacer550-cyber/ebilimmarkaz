@@ -91,6 +91,25 @@ th{background:#eff6ff}
 .data-list{display:grid;gap:10px;margin-top:12px}
 .student-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:9px}
 .student-row small{display:block;color:#64748b;margin-top:4px}
+/* Ballar: tezkor qatorli baholash */
+.grade-entry-list{display:grid;gap:9px;margin-top:14px}
+.grade-entry-row{display:grid;grid-template-columns:minmax(150px,1.2fr) 92px minmax(170px,1.5fr) auto;gap:9px;align-items:center;background:#fff;border:1px solid #d5e0dc;border-radius:10px;padding:10px 12px}
+.grade-student-name{font-weight:650;color:#17312b;min-width:0}
+.grade-student-name small{display:block;margin-top:4px;color:#71847d;font-size:12px;font-weight:400}
+.grade-score-input,.grade-note-input{width:100%;min-width:0;margin:0;padding:10px 11px;font-size:14px}
+.grade-score-input{text-align:center;font-weight:700}
+.grade-save-btn{padding:10px 14px;font-size:13px;white-space:nowrap}
+.grade-row-status{grid-column:1/-1;min-height:0;font-size:12px;color:#15803d}
+.grade-row-status:empty{display:none}
+.grade-section-title{margin:18px 0 7px;color:#17312b;font-size:15px}
+.grade-history-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#f7faf8;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;font-size:13px}
+@media(max-width:700px){
+ .grade-entry-row{grid-template-columns:minmax(0,1fr) 78px;gap:8px}
+ .grade-student-name{grid-column:1/-1}
+ .grade-note-input{grid-column:1/2}
+ .grade-save-btn{grid-column:2/3;padding:10px 8px}
+ .grade-row-status{grid-column:1/-1}
+}
 .credential-box{background:#ecfdf5;border:1px solid #86efac;border-radius:10px;padding:14px;margin:12px 0}.credential-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.credential-line input{flex:1;min-width:180px;margin:0;background:white}.credential-line button{padding:9px 12px;font-size:13px}
 
 @media(max-width:600px){header.site-header{padding:12px 15px}.brand h1{font-size:20px}.welcome,.login,.management{padding:18px}.dashboard-grid{overflow-x:auto;flex-wrap:nowrap}.dashboard-item{padding:10px 12px;font-size:13px}.teacher-home{padding:14px}.home-row{padding:12px}}
@@ -811,17 +830,102 @@ async function showGroupTab(tab){
         row.append(info,edit);list.append(row);
       });root.append(list);
     }else if(tab==="grades"){
-      root.innerHTML='<label>O‘quvchi</label><select id="gradeStudent"></select><label>Ball (100 dan)</label><input id="gradeScore" type="number" min="0" max="100"><label>Izoh</label><input id="gradeDescription" placeholder="Ixtiyoriy"><button id="saveGrade">Ballni saqlash</button><div id="gradeList" class="data-list"></div>';
-      const sel=byId("gradeStudent");students.forEach(s=>sel.add(new Option(s.full_name,s.id)));
-      const {data,error}=await supabaseClient.from("grades").select("id,student_id,score,max_score,description,grade_date").in("student_id",students.map(s=>s.id).length?students.map(s=>s.id):["00000000-0000-0000-0000-000000000000"]).order("grade_date",{ascending:false});
-      if(error)throw error;
-      const out=byId("gradeList");(data||[]).forEach(g=>{const s=students.find(x=>x.id===g.student_id);const p=document.createElement("div");p.className="student-row";p.textContent=(s?.full_name||"O‘quvchi")+" — "+g.score+"/"+g.max_score+" • "+(g.grade_date||"");out.append(p);});
-      byId("saveGrade").addEventListener("click",async()=>{
-        const score=Number(byId("gradeScore").value),student_id=sel.value;
-        if(!student_id||!Number.isFinite(score)||score<0||score>100){alert("O‘quvchi va 0–100 oralig‘idagi ballni tanlang.");return;}
-        const {error:er}=await supabaseClient.from("grades").insert({student_id,teacher_id:currentTeacherId,score,max_score:100,description:byId("gradeDescription").value.trim()||null,grade_date:new Date().toISOString().slice(0,10)});
-        if(er)alert("Ball saqlanmadi: "+er.message);else showGroupTab("grades");
-      });
+      root.innerHTML='<p class="small">Har bir o‘quvchiga alohida qatorda 0–100 oralig‘ida ball va izoh kiriting. Saqlash yangi baho tarixini qo‘shadi.</p><div id="gradeEntryList" class="grade-entry-list"></div><h3 class="grade-section-title">So‘nggi baholar</h3><div id="gradeList" class="data-list"></div>';
+      const entryList=byId("gradeEntryList");
+      const gradeList=byId("gradeList");
+      if(!students.length){
+        entryList.textContent="Bu guruhda hozircha o‘quvchilar yo‘q.";
+        gradeList.remove();
+      }else{
+        const studentIds=students.map(s=>s.id);
+        const {data,error}=await supabaseClient.from("grades")
+          .select("id,student_id,score,max_score,description,grade_date,created_at")
+          .in("student_id",studentIds)
+          .order("created_at",{ascending:false});
+        if(error)throw new Error("Baholarni yuklashda xato: "+error.message);
+        const latestByStudent=new Map();
+        (data||[]).forEach(g=>{if(!latestByStudent.has(g.student_id))latestByStudent.set(g.student_id,g);});
+
+        students.forEach(s=>{
+          const row=document.createElement("div");
+          row.className="grade-entry-row";
+
+          const name=document.createElement("div");
+          name.className="grade-student-name";
+          name.textContent=s.full_name||"Nomsiz o‘quvchi";
+          const latest=latestByStudent.get(s.id);
+          const lastInfo=document.createElement("small");
+          lastInfo.textContent=latest
+            ? "Oxirgi natija: "+latest.score+"/"+(latest.max_score||100)+" • "+(latest.grade_date||"")
+            : "Hozircha baho yo‘q";
+          name.append(lastInfo);
+
+          const score=document.createElement("input");
+          score.className="grade-score-input";
+          score.type="number";score.min="0";score.max="100";score.step="1";
+          score.placeholder="0–100";score.setAttribute("aria-label",s.full_name+" uchun ball");
+
+          const note=document.createElement("input");
+          note.className="grade-note-input";
+          note.type="text";note.maxLength=500;note.placeholder="Izoh (ixtiyoriy)";
+          note.setAttribute("aria-label",s.full_name+" uchun izoh");
+
+          const save=document.createElement("button");
+          save.type="button";save.className="grade-save-btn";save.textContent="Saqlash";
+
+          const status=document.createElement("div");
+          status.className="grade-row-status";
+          save.addEventListener("click",async()=>{
+            const raw=score.value.trim();
+            const value=Number(raw);
+            if(raw===""||!Number.isInteger(value)||value<0||value>100){
+              status.style.color="#dc2626";
+              status.textContent="Ballni 0 dan 100 gacha butun son qilib kiriting.";
+              score.focus();return;
+            }
+            save.disabled=true;save.textContent="...";
+            status.style.color="#64748b";status.textContent="Saqlanmoqda...";
+            try{
+              await getTeacherCenter();
+              const {error:saveError}=await supabaseClient.from("grades").insert({
+                student_id:s.id,
+                teacher_id:currentTeacherId,
+                score:value,
+                max_score:100,
+                description:note.value.trim()||null,
+                grade_date:new Date().toISOString().slice(0,10)
+              });
+              if(saveError)throw saveError;
+              status.style.color="#15803d";status.textContent="Saqlandi ✓";
+              await showGroupTab("grades");
+            }catch(err){
+              status.style.color="#dc2626";
+              status.textContent="Saqlanmadi: "+(err.message||"Noma’lum xato");
+              save.disabled=false;save.textContent="Saqlash";
+            }
+          });
+
+          row.append(name,score,note,save,status);
+          entryList.append(row);
+        });
+
+        if(!(data||[]).length){
+          gradeList.textContent="Hozircha baholar kiritilmagan.";
+        }else{
+          (data||[]).slice(0,20).forEach(g=>{
+            const student=students.find(x=>x.id===g.student_id);
+            const item=document.createElement("div");
+            item.className="grade-history-row";
+            const who=document.createElement("strong");
+            who.textContent=student?.full_name||"O‘quvchi";
+            const detail=document.createElement("span");
+            detail.textContent=g.score+"/"+(g.max_score||100)+" ball • "+(g.grade_date||"");
+            const desc=document.createElement("span");
+            desc.textContent=g.description||"Izoh yo‘q";
+            item.append(who,detail,desc);gradeList.append(item);
+          });
+        }
+      }
     }else if(tab==="attendance"){
       root.innerHTML='<label>Sana</label><input id="attendanceDate" type="date"><div id="attendanceRows" class="data-list"></div><button id="saveAttendance">Davomatni saqlash</button>';
       byId("attendanceDate").value=new Date().toISOString().slice(0,10);
