@@ -262,7 +262,7 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
       <p id="teacherMessage" aria-live="polite"></p>
       <p class="small">Parollar xavfsizlik sababli jadvalda ko‘rsatilmaydi. Tahrirlash oynasida F.I.Sh., login, markaz, tarif va hisob holatini o‘zgartirishingiz mumkin. Parolni almashtirish alohida funksiya orqali bajariladi.</p>
     </section>
-    <section id="teacherDebtGate" class="management hidden"><h2>🔒 Hisob vaqtincha cheklangan</h2><div id="teacherDebtNotice" class="notice" style="font-size:16px;margin:14px 0"></div><h3>Adminga xabar yuborish</h3><textarea id="teacherDebtMessage" rows="4" maxlength="1500" placeholder="Admin uchun xabaringizni yozing..."></textarea><button type="button" id="sendTeacherDebtMessage">Xabarni yuborish</button><p id="teacherDebtMessageStatus" aria-live="polite"></p></section><section id="teacherMessagesPanel" class="management hidden"><div class="management-header"><h2>💬 O‘qituvchilardan xabarlar</h2><button type="button" id="refreshTeacherMessages" class="secondary">Yangilash</button></div><div id="teacherMessagesList"></div><p id="teacherMessagesStatus" aria-live="polite"></p></section><section id="applicationsPanel" class="management hidden">
+    <section id="teacherDebtGate" class="management hidden"><h2>🔒 Hisob vaqtincha cheklangan</h2><div id="teacherDebtNotice" class="notice" style="font-size:16px;margin:14px 0"></div></section><section id="teacherChatPanel" class="management hidden"><div class="management-header"><h2>💬 Admin bilan yozishma</h2><button type="button" id="refreshTeacherChat" class="secondary">Yangilash</button></div><div id="teacherChatList" class="data-list"></div><label for="teacherChatInput">Xabar matni</label><textarea id="teacherChatInput" rows="4" maxlength="1500" placeholder="Admin uchun xabaringizni yozing..."></textarea><button type="button" id="sendTeacherChat">Xabarni yuborish</button><p id="teacherChatStatus" aria-live="polite"></p></section><section id="teacherMessagesPanel" class="management hidden"><div class="management-header"><h2>💬 O‘qituvchilar bilan yozishmalar</h2><button type="button" id="refreshTeacherMessages" class="secondary">Yangilash</button></div><div id="teacherMessagesList"></div><p id="teacherMessagesStatus" aria-live="polite"></p></section><section id="applicationsPanel" class="management hidden">
       <div class="management-header"><h2>📨 Kirish uchun arizalar</h2><button type="button" id="refreshApplicationsButton" class="secondary">Yangilash</button></div>
       <div class="table-wrap"><table><thead><tr><th>Markaz</th><th>Mas’ul shaxs</th><th>Telefon</th><th>O‘qituvchi</th><th>Login</th><th>Holat</th><th>Amallar</th></tr></thead><tbody id="applicationsTable"><tr><td colspan="7">Arizalar yuklanmoqda...</td></tr></tbody></table></div>
       <p id="applicationsMessage" aria-live="polite"></p>
@@ -502,12 +502,12 @@ function showDashboard(user,role){
   byId("dashboardTitle").textContent=titles[role]||"Kabinet";
   byId("dashboardWelcome").textContent="Tizimga muvaffaqiyatli kirdingiz: "+(user.email||"");
   byId("profileBadge").textContent="👤 "+(user.email||"Profil");
-  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim","Materiallarim"];
+  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim","Materiallarim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
   if(grid.firstElementChild)grid.firstElementChild.classList.add("active");
   byId("teacherHome").classList.toggle("hidden",role!=="teacher");
-  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("applicationsPanel").classList.add("hidden");byId("teacherMessagesPanel").classList.add("hidden");byId("teacherDebtGate").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("materialsPanel").classList.add("hidden");byId("studentMaterialsPanel").classList.add("hidden");byId("reportPanel").classList.add("hidden");
+  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("applicationsPanel").classList.add("hidden");byId("teacherMessagesPanel").classList.add("hidden");byId("teacherChatPanel").classList.add("hidden");byId("teacherDebtGate").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("materialsPanel").classList.add("hidden");byId("studentMaterialsPanel").classList.add("hidden");byId("reportPanel").classList.add("hidden");
 }
 async function logout(){
   if(supabaseClient)await supabaseClient.auth.signOut();
@@ -538,6 +538,9 @@ byId("dashboardGrid").addEventListener("click",async event=>{
   if(item.textContent.trim()==="Asosiy"){
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     byId("teacherHome").classList.remove("hidden");
+  }else if(item.textContent.trim()==="Admindan so‘rash"){
+    ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel","teacherDebtGate"].forEach(id=>byId(id).classList.add("hidden"));
+    byId("teacherChatPanel").classList.remove("hidden");try{await loadTeacherChat();}catch(e){byId("teacherChatStatus").textContent="Xabarlarni yuklashda xato: "+e.message;}
   }else if(item.textContent.trim()==="O‘quv markazlari"){
     if(!supabaseClient){centerMessage("Supabase bilan ulanish sozlanmagan.",true);return;}
     try{await requireOwner();byId("centersPanel").classList.remove("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");await loadTeachersForCenter();await loadCenters();byId("centersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
@@ -1440,8 +1443,9 @@ async function loadTeachersList(){
 async function applyTeacherDebtGate(user){
   const {data,error}=await supabaseClient.from("teacher_debts").select("amount").eq("teacher_id",user.id).eq("status","pending");
   if(error){console.error(error);return;} const total=(data||[]).reduce((a,d)=>a+Number(d.amount||0),0); if(total<=0)return;
-  byId("dashboardGrid").classList.add("hidden");
-  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel"].forEach(id=>{const el=byId(id);if(el)el.classList.add("hidden");});
+  byId("dashboardGrid").classList.remove("hidden");
+  const nav=byId("dashboardGrid");nav.replaceChildren();const chatItem=document.createElement("div");chatItem.className="dashboard-item active";chatItem.textContent="Admindan so‘rash";chatItem.setAttribute("role","button");chatItem.tabIndex=0;nav.append(chatItem);
+  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel"].forEach(id=>{const el=byId(id);if(el)el.classList.add("hidden");});
   byId("teacherDebtGate").classList.remove("hidden"); byId("dashboardTitle").textContent="O‘qituvchi kabineti — to‘lov kutilmoqda";
   byId("dashboardWelcome").textContent="Hisobingiz admin tomonidan vaqtincha cheklangan.";
   byId("teacherDebtNotice").textContent="Siz uchun admin "+total.toLocaleString("uz-UZ")+" so‘m qarzdorlik belgiladi. Buni to‘lagach foydalanasiz.";
@@ -1456,12 +1460,41 @@ async function markTeacherDebtPaid(t){
   try{await requireOwner();const {error}=await supabaseClient.from("teacher_debts").update({status:"paid",paid_at:new Date().toISOString()}).eq("teacher_id",t.id).eq("status","pending");if(error)throw error;await loadTeachersList();teacherMessage("Qarzdorlik to‘langan deb belgilandi.");}catch(e){teacherMessage("Xato: "+e.message,true);}
 }
 async function loadTeacherMessages(){
-  const root=byId("teacherMessagesList");root.replaceChildren();const {data,error}=await supabaseClient.from("teacher_messages").select("id,teacher_id,message,created_at,is_read").order("created_at",{ascending:false});if(error)throw error;
-  const ids=[...new Set((data||[]).map(x=>x.teacher_id))];let names={};if(ids.length){const q=await supabaseClient.from("profiles").select("id,full_name,username").in("id",ids);(q.data||[]).forEach(p=>names[p.id]=p.full_name||p.username||"O‘qituvchi");}
-  (data||[]).forEach(m=>{const card=document.createElement("div");card.className="group-card";const h=document.createElement("h3");h.textContent=names[m.teacher_id]||"O‘qituvchi";const p=document.createElement("p");p.textContent=m.message;const small=document.createElement("small");small.textContent=new Date(m.created_at).toLocaleString("uz-UZ")+(m.is_read?" • O‘qilgan":" • Yangi");card.append(h,p,small);if(!m.is_read){const b=document.createElement("button");b.className="action-btn";b.textContent="O‘qildi deb belgilash";b.onclick=async()=>{const z=await supabaseClient.from("teacher_messages").update({is_read:true}).eq("id",m.id);if(z.error){byId("teacherMessagesStatus").textContent=z.error.message;return;}await loadTeacherMessages();};card.append(b);}root.append(card);});
-  byId("teacherMessagesStatus").textContent="Jami xabarlar: "+(data||[]).length;
+  const root=byId("teacherMessagesList");root.replaceChildren();
+  const {data,error}=await supabaseClient.from("teacher_messages").select("id,teacher_id,message,created_at,is_read,sender_role").order("created_at",{ascending:true});
+  if(error)throw error;
+  const ids=[...new Set((data||[]).map(x=>x.teacher_id))];let names={};
+  if(ids.length){const q=await supabaseClient.from("profiles").select("id,full_name,username").in("id",ids);(q.data||[]).forEach(p=>names[p.id]=p.full_name||p.username||"O‘qituvchi");}
+  const grouped={};(data||[]).forEach(m=>(grouped[m.teacher_id]??=[]).push(m));
+  Object.entries(grouped).forEach(([teacherId,messages])=>{
+    const card=document.createElement("div");card.className="group-card";
+    const h=document.createElement("h3");h.textContent=names[teacherId]||"O‘qituvchi";card.append(h);
+    messages.forEach(m=>{const p=document.createElement("p");p.style.whiteSpace="pre-wrap";p.textContent=(m.sender_role==="admin"?"👨‍💼 Admin: ":"👤 O‘qituvchi: ")+m.message;const small=document.createElement("small");small.textContent=new Date(m.created_at).toLocaleString("uz-UZ");card.append(p,small);});
+    const area=document.createElement("textarea");area.rows=3;area.maxLength=1500;area.placeholder="O‘qituvchiga javob yozing...";
+    const btn=document.createElement("button");btn.type="button";btn.textContent="Javob yuborish";btn.className="action-btn";
+    const status=document.createElement("p");status.setAttribute("aria-live","polite");
+    btn.addEventListener("click",async()=>{const message=area.value.trim();if(!message){status.textContent="Javob matnini yozing.";return;}btn.disabled=true;try{await requireOwner();const q=await supabaseClient.from("teacher_messages").insert({teacher_id:teacherId,message,sender_role:"admin",is_read:false});if(q.error)throw q.error;area.value="";status.textContent="Javob yuborildi.";await loadTeacherMessages();}catch(e){status.textContent="Xato: "+e.message;}finally{btn.disabled=false;}});
+    card.append(area,btn,status);root.append(card);
+  });
+  byId("teacherMessagesStatus").textContent="Yozishmalar: "+Object.keys(grouped).length+" ta o‘qituvchi.";
 }
-byId("sendTeacherDebtMessage").addEventListener("click",async()=>{const message=byId("teacherDebtMessage").value.trim();if(!message){byId("teacherDebtMessageStatus").textContent="Xabar yozing.";return;}try{const {data,error}=await supabaseClient.auth.getUser();if(error||!data.user)throw new Error("Sessiya topilmadi.");const q=await supabaseClient.from("teacher_messages").insert({teacher_id:data.user.id,message});if(q.error)throw q.error;byId("teacherDebtMessage").value="";byId("teacherDebtMessageStatus").textContent="Xabaringiz adminga yuborildi.";}catch(e){byId("teacherDebtMessageStatus").textContent="Xato: "+e.message;}});
+async function loadTeacherChat(){
+  const root=byId("teacherChatList");root.replaceChildren();
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();if(userError||!userData.user)throw new Error("Sessiya topilmadi.");
+  const {data,error}=await supabaseClient.from("teacher_messages").select("id,message,created_at,sender_role").eq("teacher_id",userData.user.id).order("created_at",{ascending:true});
+  if(error)throw error;
+  if(!data?.length){const p=document.createElement("p");p.textContent="Hozircha yozishma yo‘q. Admin bilan shu yerdan bog‘lanishingiz mumkin.";root.append(p);}
+  (data||[]).forEach(m=>{const card=document.createElement("div");card.className="group-card";const p=document.createElement("p");p.style.whiteSpace="pre-wrap";p.textContent=(m.sender_role==="admin"?"👨‍💼 Admin javobi: ":"🧑‍🏫 Siz: ")+m.message;const small=document.createElement("small");small.textContent=new Date(m.created_at).toLocaleString("uz-UZ");card.append(p,small);root.append(card);});
+  byId("teacherChatStatus").textContent="";
+}
+async function sendTeacherChatMessage(){
+  const message=byId("teacherChatInput").value.trim();if(!message){byId("teacherChatStatus").textContent="Xabar matnini yozing.";return;}
+  const btn=byId("sendTeacherChat");btn.disabled=true;
+  try{const {data,error}=await supabaseClient.auth.getUser();if(error||!data.user)throw new Error("Sessiya topilmadi.");const q=await supabaseClient.from("teacher_messages").insert({teacher_id:data.user.id,message,sender_role:"teacher",is_read:false});if(q.error)throw q.error;byId("teacherChatInput").value="";await loadTeacherChat();byId("teacherChatStatus").textContent="Xabaringiz adminga yuborildi.";}
+  catch(e){byId("teacherChatStatus").textContent="Xato: "+e.message;}finally{btn.disabled=false;}
+}
+byId("sendTeacherChat").addEventListener("click",sendTeacherChatMessage);
+byId("refreshTeacherChat").addEventListener("click",async()=>{try{await loadTeacherChat();}catch(e){byId("teacherChatStatus").textContent=e.message;}});
 byId("refreshTeacherMessages").addEventListener("click",async()=>{try{await requireOwner();await loadTeacherMessages();}catch(e){byId("teacherMessagesStatus").textContent=e.message;}});
 
 function resetTeacherForm(){
