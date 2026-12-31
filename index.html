@@ -544,6 +544,8 @@ function showDashboard(user,role){
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
   if(grid.firstElementChild)grid.firstElementChild.classList.add("active");
   byId("teacherHome").classList.toggle("hidden",role!=="teacher");
+  byId("studentHomePanel").classList.toggle("hidden",role!=="student");
+  if(role==="student")loadStudentHome();
   byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("applicationsPanel").classList.add("hidden");byId("teacherMessagesPanel").classList.add("hidden");byId("teacherChatPanel").classList.add("hidden");byId("teacherDebtGate").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("materialsPanel").classList.add("hidden");byId("studentMaterialsPanel").classList.add("hidden");byId("reportPanel").classList.add("hidden");
 }
 async function logout(){
@@ -1120,9 +1122,7 @@ async function showGroupTab(tab){
          if(!type){status.textContent="Avval SMS yoki Oddiy xabar turini tanlang.";return;}
          if(!body){status.textContent="Xabar matnini yozing.";return;}
          if(type==="sms"){
-           const nums=students.map(s=>s.parent_phone||s.phone).filter(Boolean);
-           if(!nums.length){status.textContent="Telefon raqamlari topilmadi.";return;}
-           location.href="sms:"+nums.join(",")+"?body="+encodeURIComponent(body);return;
+           status.textContent="SMS yuborish xizmati keyingi bosqichda ulanadi. Hozircha Oddiy xabar turini tanlab yuborishingiz mumkin.";return;
          }
          const button=byId("sendGroupMessage");button.disabled=true;status.textContent="Xabar yuborilmoqda...";
          try{
