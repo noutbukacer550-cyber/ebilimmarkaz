@@ -1130,6 +1130,33 @@ async function loadAdminMaterials(){
     row.append(info,del);root.append(row);
   });
 }
+function openLessonMaterialViewer(title,url,kind){
+  const old=document.getElementById("lessonMaterialViewer");
+  if(old)old.remove();
+  const overlay=document.createElement("div");
+  overlay.id="lessonMaterialViewer";
+  Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"99999",background:"rgba(15,23,42,.92)",display:"flex",flexDirection:"column",padding:"12px"});
+  const bar=document.createElement("div");
+  Object.assign(bar.style,{display:"flex",alignItems:"center",gap:"12px",color:"#fff",padding:"8px 4px"});
+  const heading=document.createElement("strong");heading.textContent=title;heading.style.flex="1";
+  const close=document.createElement("button");close.type="button";close.textContent="Yopish";
+  close.addEventListener("click",()=>overlay.remove());
+  bar.append(heading,close);
+  const frame=document.createElement("iframe");
+  frame.title=title;
+  frame.style.cssText="width:100%;height:calc(100% - 48px);border:0;border-radius:10px;background:#fff;flex:1";
+  if(kind==="game"){
+    frame.src=url;
+    frame.setAttribute("sandbox","allow-scripts allow-forms allow-pointer-lock allow-downloads");
+    frame.setAttribute("allow","fullscreen; gamepad");
+  }else{
+    frame.src="https://docs.google.com/gview?embedded=1&url="+encodeURIComponent(url);
+    frame.setAttribute("referrerpolicy","no-referrer");
+  }
+  overlay.append(bar,frame);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+  document.body.append(overlay);
+}
 async function renderGroupMaterials(root,kind){
   root.textContent="Materiallar yuklanmoqda...";
   const {data,error}=await supabaseClient.from("lesson_materials")
@@ -1141,11 +1168,18 @@ async function renderGroupMaterials(root,kind){
   for(const m of data){
     const row=document.createElement("div");row.className="student-row";
     const name=document.createElement("span");name.textContent=(kind==="game"?"🎮 ":"📄 ")+m.title+" — "+m.original_filename;
-    const link=document.createElement("a");link.textContent=kind==="game"?"O‘yinni ochish":"Yuklab olish";link.target="_blank";link.rel="noopener noreferrer";
-    const {data:signed,error:signedError}=await supabaseClient.storage.from("lesson-materials").createSignedUrl(m.storage_path,300,{download:kind==="document"});
-    if(signedError){link.textContent="Havola olinmadi";link.removeAttribute("href");}
-    else link.href=signed.signedUrl;
-    row.append(name,link);root.append(row);
+    const button=document.createElement("button");button.type="button";button.className="action-btn";
+    button.textContent=kind==="game"?"O‘ynash":"Hujjatni ochish";
+    button.addEventListener("click",async()=>{
+      button.disabled=true;
+      try{
+        const {data:signed,error:signedError}=await supabaseClient.storage.from("lesson-materials").createSignedUrl(m.storage_path,3600);
+        if(signedError)throw signedError;
+        openLessonMaterialViewer(m.title,signed.signedUrl,kind);
+      }catch(e){alert("Materialni ochishda xato: "+(e.message||"Noma’lum xato"));}
+      finally{button.disabled=false;}
+    });
+    row.append(name,button);root.append(row);
   }
 }
 async function loadStudentMaterials(){
@@ -1164,11 +1198,18 @@ async function loadStudentMaterials(){
   for(const m of data){
     const row=document.createElement("div");row.className="student-row";
     const info=document.createElement("span");info.textContent=(m.material_type==="game"?"🎮 ":"📄 ")+m.title+" — "+m.original_filename;
-    const link=document.createElement("a");link.target="_blank";link.rel="noopener noreferrer";
-    const {data:signed,error:signedError}=await supabaseClient.storage.from("lesson-materials").createSignedUrl(m.storage_path,300,{download:m.material_type==="document"});
-    if(signedError){link.textContent="Fayl havolasini olishda xato";}
-    else{link.href=signed.signedUrl;link.textContent=m.material_type==="game"?"O‘yinni ochish":"Yuklab olish";}
-    row.append(info,link);root.append(row);
+    const button=document.createElement("button");button.type="button";button.className="action-btn";
+    button.textContent=m.material_type==="game"?"O‘ynash":"Hujjatni ochish";
+    button.addEventListener("click",async()=>{
+      button.disabled=true;
+      try{
+        const {data:signed,error:signedError}=await supabaseClient.storage.from("lesson-materials").createSignedUrl(m.storage_path,3600);
+        if(signedError)throw signedError;
+        openLessonMaterialViewer(m.title,signed.signedUrl,m.material_type);
+      }catch(e){alert("Materialni ochishda xato: "+(e.message||"Noma’lum xato"));}
+      finally{button.disabled=false;}
+    });
+    row.append(info,button);root.append(row);
   }
   byId("studentMaterialsMessage").textContent=data.length+" ta material topildi.";
 }
