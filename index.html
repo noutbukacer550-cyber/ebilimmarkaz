@@ -345,7 +345,7 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
       </div>
       <p id="studentMessage" aria-live="polite"></p>
       <div id="studentCredentials" class="credential-box hidden" aria-live="polite"></div>
-      <div class="table-wrap"><table><thead><tr><th>F.I.Sh.</th><th>Telefon</th><th>Ota-ona telefoni</th><th>Guruh</th><th>Qarzdorlik</th><th>Amallar</th></tr></thead><tbody id="studentsTable"><tr><td colspan="6">Yuklanmoqda...</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>F.I.Sh.</th><th>Login</th><th>Telefon</th><th>Ota-ona telefoni</th><th>Guruh</th><th>Qarzdorlik</th><th>Amallar</th></tr></thead><tbody id="studentsTable"><tr><td colspan="7">Yuklanmoqda...</td></tr></tbody></table></div>
     </section>
 
     <section id="reportPanel" class="management hidden">
@@ -729,7 +729,7 @@ async function loadTeacherStudents(){
   const groupMap={};(groups||[]).forEach(g=>groupMap[g.id]=g.name);
   const ids=(groups||[]).map(g=>g.id);
   const table=byId("studentsTable");table.replaceChildren();
-  if(!ids.length){table.innerHTML='<tr><td colspan="6">Avval guruh yarating.</td></tr>';return;}
+  if(!ids.length){table.innerHTML='<tr><td colspan="7">Avval guruh yarating.</td></tr>';return;}
   const {data,error}=await supabaseClient.from("students").select("id,group_id,full_name,phone,parent_phone,debt_amount,auth_user_id").in("group_id",ids).order("full_name");
   if(error)throw new Error("O‘quvchilarni yuklashda xato: "+error.message);
   const authIds=(data||[]).map(x=>x.auth_user_id).filter(Boolean);let profileMap={};
@@ -737,7 +737,7 @@ async function loadTeacherStudents(){
   (data||[]).forEach(s=>{
     s.username=profileMap[s.auth_user_id]||"";
     const tr=document.createElement("tr");
-    [s.full_name||"—",s.phone||"—",s.parent_phone||"—",groupMap[s.group_id]||"—",String(s.debt_amount??0)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});
+    [s.full_name||"—",s.username||"Login topilmadi",s.phone||"—",s.parent_phone||"—",groupMap[s.group_id]||"—",String(s.debt_amount??0)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});
     const td=document.createElement("td"),edit=document.createElement("button");
     edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn";edit.addEventListener("click",async()=>{await loadGroupOptions(s.group_id);editStudent(s);});
     td.append(edit);tr.append(td);table.append(tr);
