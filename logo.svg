@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 120" role="img" aria-labelledby="title desc">
+<title id="title">eBilimMarkaz</title><desc id="desc">To‘garaklar va bilim markazi</desc>
+<defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102b79"/><stop offset="1" stop-color="#0878ed"/></linearGradient></defs>
+<g transform="translate(5 5)">
+<path d="M8 78 Q47 57 88 88 Q129 57 168 78 L168 91 Q128 72 88 103 Q48 72 8 91Z" fill="url(#blue)"/>
+<path d="M15 68 Q49 51 88 78 Q127 51 161 68" fill="none" stroke="#1475e8" stroke-width="7" stroke-linecap="round"/>
+<path d="M88 79 L122 28 L110 28 L96 48 L83 59 L68 57 L52 44 L40 55 L62 72 Q77 83 88 79Z" fill="url(#blue)"/>
+<circle cx="67" cy="49" r="12" fill="#123b91"/>
+<path d="M43 25 L71 10 L101 13 L91 26 L60 34Z" fill="#102b79"/>
+<path d="M40 24 L72 8 L104 12 L99 18 L71 15 L44 29Z" fill="#0878ed"/>
+<path d="M46 29 L49 39" stroke="#102b79" stroke-width="3"/><circle cx="49" cy="42" r="3" fill="#102b79"/>
+<path d="M130 2 L136 16 L151 17 L140 27 L143 42 L130 34 L117 42 L120 27 L109 17 L124 16Z" fill="#f5b82e"/>
+</g>
+<text x="195" y="64" font-family="Arial, sans-serif" font-size="53" font-weight="700" fill="#123b91">eBilim<tspan fill="#0878ed">Markaz</tspan></text>
+<text x="197" y="96" font-family="Arial, sans-serif" font-size="22" fill="#536789">To‘garaklar va bilim markazi</text>
+</svg>
