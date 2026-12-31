@@ -322,6 +322,14 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
       <div id="adminMaterialsList" class="data-list"><p class="small">Materiallar yuklanmoqda...</p></div>
       <p id="materialsMessage" class="material-status" aria-live="polite"></p>
     </section>
+    <section id="studentHomePanel" class="management hidden">
+      <div class="management-header"><h2>🏠 Asosiy</h2><span class="small" id="studentHomeGroup"></span></div>
+      <div id="studentAbsenceNotice" class="notice hidden" style="border-left:4px solid #dc2626;background:#fff7f7;color:#991b1b;font-weight:650">Farzandingiz bugun darsga kelmadi.</div>
+      <div class="report-cards" id="studentSummaryCards"></div>
+      <section id="studentGradesSection" class="report-block"><h3>📊 So‘nggi ballar</h3><div id="studentGradesList" class="data-list"></div></section>
+      <section id="studentMessagesSection" class="report-block"><h3>💬 O‘qituvchi xabarlari</h3><div id="studentMessagesList" class="data-list"></div></section>
+      <p id="studentHomeStatus" class="material-status" aria-live="polite"></p>
+    </section>
     <section id="studentMaterialsPanel" class="management hidden">
       <div class="management-header"><h2>📚 Dars materiallarim</h2></div>
       <p class="small">Bu yerda faqat sizning guruhingizga biriktirilgan o‘yin va hujjatlar ko‘rinadi.</p>
@@ -565,8 +573,12 @@ byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
   document.querySelectorAll(".dashboard-item").forEach(x=>x.classList.toggle("active",x===item));
   if(item.textContent.trim()==="Asosiy"){
-    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
-    byId("teacherHome").classList.remove("hidden");
+    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
+    if(supabaseClient){
+      const {data:sessionData}=await supabaseClient.auth.getUser();
+      if(sessionData?.user?.app_metadata?.role==="student"){byId("studentHomePanel").classList.remove("hidden");await loadStudentHome();}
+      else byId("teacherHome").classList.remove("hidden");
+    }else byId("teacherHome").classList.remove("hidden");
   }else if(item.textContent.trim()==="Admindan so‘rash"){
     ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel","teacherDebtGate"].forEach(id=>byId(id).classList.add("hidden"));
     byId("teacherChatPanel").classList.remove("hidden");try{await loadTeacherChat();}catch(e){byId("teacherChatStatus").textContent="Xabarlarni yuklashda xato: "+e.message;}
@@ -625,7 +637,7 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       byId("studentsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){studentMessage(error.message,true);}
   }else if(item.textContent.trim()==="Materiallarim"){
-    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
+    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentHomePanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     byId("studentMaterialsPanel").classList.remove("hidden");
     try{await loadStudentMaterials();byId("studentMaterialsPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){byId("studentMaterialsMessage").textContent="Materiallarni yuklashda xato: "+error.message;}
@@ -1102,13 +1114,26 @@ async function showGroupTab(tab){
     }else if(tab==="games" || tab==="documents"){
       await renderGroupMaterials(root,tab==="games"?"game":"document");
     }else if(tab==="sms"){
-      root.innerHTML='<p class="small">Quyidagi tugma telefoningiz yoki kompyuteringizdagi SMS ilovasini ochadi. Haqiqiy SMS yuborish uchun keyinchalik SMS provayder ulash kerak bo‘ladi.</p><label>Xabar matni</label><textarea id="smsText" rows="4" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px" placeholder="Xabar matnini yozing"></textarea><button id="openSmsApp">SMS ilovasini ochish</button>';
-      byId("openSmsApp").addEventListener("click",()=>{
-        const nums=students.map(s=>s.parent_phone||s.phone).filter(Boolean);
-        if(!nums.length){alert("Telefon raqamlari topilmadi.");return;}
-        const body=encodeURIComponent(byId("smsText").value.trim());
-        location.href="sms:"+nums.join(",")+"?body="+body;
-      });
+       root.innerHTML='<p class="small">Xabar yuborish turini tanlang. Oddiy xabar o‘quvchi kabinetida ko‘rinadi. SMS provayderi keyin ulanadi.</p><label for="groupMessageType">Xabar turi</label><select id="groupMessageType"><option value="">Tanlang...</option><option value="sms">SMS</option><option value="ordinary">Oddiy xabar</option></select><label for="smsText">Xabar matni</label><textarea id="smsText" rows="4" maxlength="1500" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px" placeholder="Xabar matnini yozing"></textarea><button id="sendGroupMessage">Xabar yuborish</button><p id="groupMessageSendStatus" class="small" aria-live="polite"></p>';
+       byId("sendGroupMessage").addEventListener("click",async()=>{
+         const type=byId("groupMessageType").value,body=byId("smsText").value.trim(),status=byId("groupMessageSendStatus");
+         if(!type){status.textContent="Avval SMS yoki Oddiy xabar turini tanlang.";return;}
+         if(!body){status.textContent="Xabar matnini yozing.";return;}
+         if(type==="sms"){
+           const nums=students.map(s=>s.parent_phone||s.phone).filter(Boolean);
+           if(!nums.length){status.textContent="Telefon raqamlari topilmadi.";return;}
+           location.href="sms:"+nums.join(",")+"?body="+encodeURIComponent(body);return;
+         }
+         const button=byId("sendGroupMessage");button.disabled=true;status.textContent="Xabar yuborilmoqda...";
+         try{
+           const {data:auth,error:ae}=await supabaseClient.auth.getUser();
+           if(ae||!auth.user||auth.user.app_metadata?.role!=="teacher")throw new Error("O‘qituvchi sessiyasi topilmadi.");
+           const rows=students.map(s=>({group_id:currentGroup.id,student_id:s.id,sender_id:auth.user.id,message:body}));
+           if(!rows.length)throw new Error("Guruhda o‘quvchilar yo‘q.");
+           const {error}=await supabaseClient.from("student_messages").insert(rows);if(error)throw error;
+           byId("smsText").value="";status.textContent=rows.length+" ta o‘quvchiga oddiy xabar yuborildi.";
+         }catch(e){status.textContent="Xabar yuborilmadi: "+e.message;}finally{button.disabled=false;}
+       });
     }
   }catch(e){root.textContent=e.message;}
 }
@@ -1301,6 +1326,42 @@ async function renderGroupMaterials(root,kind){
     button.addEventListener("click",async()=>{button.disabled=true;await openLessonMaterialViewer({...m,material_type:kind});button.disabled=false;});
     row.append(name,button);root.append(row);
   }
+}
+function tashkentDateKey(){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tashkent",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const get=t=>parts.find(p=>p.type===t)?.value||"";return get("year")+"-"+get("month")+"-"+get("day");
+}
+function moneyText(v){return new Intl.NumberFormat("uz-UZ").format(Math.max(0,Number(v)||0))+" so‘m";}
+async function loadStudentHome(){
+  const status=byId("studentHomeStatus"),cards=byId("studentSummaryCards"),gradesRoot=byId("studentGradesList"),messagesRoot=byId("studentMessagesList");
+  status.textContent="Ma’lumotlar yuklanmoqda...";cards.replaceChildren();gradesRoot.replaceChildren();messagesRoot.replaceChildren();
+  byId("studentAbsenceNotice").classList.add("hidden");byId("studentGradesSection").classList.remove("hidden");byId("studentMessagesSection").classList.remove("hidden");
+  try{
+    await ensureSupabaseClient();const {data:auth,error:authError}=await supabaseClient.auth.getUser();
+    if(authError||!auth.user||auth.user.app_metadata?.role!=="student")throw new Error("O‘quvchi sessiyasi topilmadi.");
+    const {data:student,error}=await supabaseClient.from("students").select("id,full_name,group_id,debt_amount").eq("auth_user_id",auth.user.id).single();
+    if(error||!student)throw new Error("O‘quvchi ma’lumotlari topilmadi.");
+    const {data:group}=await supabaseClient.from("study_groups").select("name,course_name").eq("id",student.group_id).maybeSingle();
+    byId("studentHomeGroup").textContent=(group?.name||"Guruh")+(group?.course_name?" • "+group.course_name:"");
+    const today=tashkentDateKey();
+    const [at,gr,msg]=await Promise.all([
+      supabaseClient.from("attendance").select("status").eq("student_id",student.id).eq("attendance_date",today).maybeSingle(),
+      supabaseClient.from("grades").select("score,max_score,description,grade_date,created_at").eq("student_id",student.id).order("created_at",{ascending:false}).limit(10),
+      supabaseClient.from("student_messages").select("id,message,created_at").eq("student_id",student.id).order("created_at",{ascending:false}).limit(20)
+    ]);
+    if(at.error)throw at.error;if(gr.error)throw gr.error;if(msg.error)throw new Error("Xabarlarni yuklashda xato: "+msg.error.message);
+    const absent=at.data?.status==="absent";
+    const debt=document.createElement("div");debt.className="report-card";const dv=document.createElement("strong");dv.textContent=moneyText(student.debt_amount);const dl=document.createElement("span");dl.textContent="Qarzdorlik";debt.append(dv,dl);cards.append(debt);
+    if(absent){byId("studentAbsenceNotice").classList.remove("hidden");byId("studentGradesSection").classList.add("hidden");byId("studentMessagesSection").classList.add("hidden");}
+    else{
+      const score=document.createElement("div");score.className="report-card";const sv=document.createElement("strong");sv.textContent=gr.data?.length?String(gr.data[0].score)+"/"+(gr.data[0].max_score||100):"—";const sl=document.createElement("span");sl.textContent="Oxirgi ball";score.append(sv,sl);cards.append(score);
+      if(!gr.data?.length)gradesRoot.textContent="Hozircha ball kiritilmagan.";
+      (gr.data||[]).forEach(g=>{const row=document.createElement("div");row.className="student-row";const l=document.createElement("strong");l.textContent=g.score+"/"+(g.max_score||100)+" ball";const r=document.createElement("span");r.textContent=(g.grade_date||String(g.created_at||"").slice(0,10))+(g.description?" • "+g.description:"");row.append(l,r);gradesRoot.append(row);});
+      if(!msg.data?.length)messagesRoot.textContent="Hozircha xabar yo‘q.";
+      (msg.data||[]).forEach(m=>{const row=document.createElement("div");row.className="student-row";const body=document.createElement("span");body.textContent=m.message;const date=document.createElement("small");date.textContent=new Date(m.created_at).toLocaleString("uz-UZ");row.append(body,date);messagesRoot.append(row);});
+    }
+    status.textContent="Ma’lumotlar yangilandi.";
+  }catch(e){status.textContent="Yuklashda xato: "+(e.message||"Noma’lum xato");}
 }
 async function loadStudentMaterials(){
   await ensureSupabaseClient();
