@@ -974,8 +974,20 @@ async function showGroupTab(tab){
       if(!students.length)list.textContent="Bu guruhda hozircha o‘quvchilar yo‘q.";
       students.forEach(s=>{const row=document.createElement("div");row.className="student-row";
         const info=document.createElement("div");info.textContent=s.full_name+" • "+(s.phone||"Telefon yo‘q");
+        const send=document.createElement("button");send.textContent="Xabar yuborish";send.className="action-btn";send.addEventListener("click",async()=>{
+          const choice=prompt("Xabar turi: 1 — SMS, 2 — Oddiy xabar");
+          if(choice===null)return;
+          if(choice.trim()==="1"){alert("SMS xizmati keyin ulanadi.");return;}
+          if(choice.trim()!=="2"){alert("1 yoki 2 ni tanlang.");return;}
+          const body=prompt(s.full_name+" uchun xabar matnini yozing:");
+          if(!body||!body.trim())return;
+          try{const {data:auth}=await supabaseClient.auth.getUser();if(!auth?.user)throw new Error("O‘qituvchi sessiyasi topilmadi.");
+            const {error}=await supabaseClient.from("student_messages").insert([{group_id:currentGroup.id,student_id:s.id,sender_id:auth.user.id,message:body.trim()}]);
+            if(error)throw error;alert("Xabar faqat "+s.full_name+" uchun yuborildi.");
+          }catch(e){alert("Xabar yuborilmadi: "+e.message);}
+        });
         const edit=document.createElement("button");edit.textContent="Tahrirlash";edit.className="action-btn secondary";edit.addEventListener("click",async()=>{byId("studentsPanel").classList.remove("hidden");byId("groupDetail").classList.add("hidden");await loadGroupOptions(s.group_id);editStudent(s);});
-        row.append(info,edit);list.append(row);
+        row.append(info,send,edit);list.append(row);
       });root.append(list);
     }else if(tab==="grades"){
       root.innerHTML='<p class="small">Har bir o‘quvchiga 0–100 oralig‘ida ball va izoh kiriting. So‘ng bitta tugma orqali barcha kiritilgan baholarni saqlang.</p><div id="gradeEntryList" class="grade-entry-list"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="saveAllGrades" class="primary-btn">Barchasini saqlash</button></div><div id="gradeSaveStatus" class="small" style="margin-top:8px"></div><h3 class="grade-section-title">So‘nggi baholar</h3><div id="gradeList" class="data-list"></div>';
@@ -1105,6 +1117,22 @@ async function showGroupTab(tab){
           if(result.error){alert("Davomat saqlanmadi: "+result.error.message);return;}
         }
         alert("Davomat saqlandi.");
+        const absentIds=[...rows.querySelectorAll("select")].filter(x=>x.value==="absent").map(x=>x.dataset.student);
+        if(absentIds.length&&confirm(absentIds.length+" nafar o‘quvchi kelmadi deb belgilandi. Ularning ota-onasiga xabar yuborilsinmi?")){
+          const choice=prompt("Xabar turi: 1 — SMS, 2 — Oddiy xabar");
+          if(choice==="1"){alert("SMS xizmati keyingi bosqichda ulanadi.");}
+          else if(choice==="2"){
+            const body=prompt("Ota-onaga yuboriladigan xabar matni:");
+            if(body&&body.trim()){
+              try{const {data:auth}=await supabaseClient.auth.getUser();if(!auth?.user)throw new Error("O‘qituvchi sessiyasi topilmadi.");
+                const targets=students.filter(x=>absentIds.includes(x.id));
+                const payload=targets.map(x=>({group_id:currentGroup.id,student_id:x.id,sender_id:auth.user.id,message:body.trim()}));
+                const {error}=await supabaseClient.from("student_messages").insert(payload);if(error)throw error;
+                alert("Xabar faqat kelmagan "+targets.length+" nafar o‘quvchining kabinetiga yuborildi.");
+              }catch(e){alert("Xabar yuborilmadi: "+e.message);}
+            }
+          }else if(choice!==null){alert("1 yoki 2 ni tanlang.");}
+        }
       });
     }else if(tab==="debt"){
       const list=document.createElement("div");list.className="data-list";
