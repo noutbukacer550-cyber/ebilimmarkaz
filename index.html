@@ -1130,55 +1130,67 @@ async function loadAdminMaterials(){
     row.append(info,del);root.append(row);
   });
 }
-function openLessonMaterialViewer(title,url,kind){
-  const old=document.getElementById("lessonMaterialViewer");
-  if(old)old.remove();
-  const overlay=document.createElement("div");
-  overlay.id="lessonMaterialViewer";
-  Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"99999",background:"rgba(15,23,42,.92)",display:"flex",flexDirection:"column",padding:"12px"});
-  const bar=document.createElement("div");
-  Object.assign(bar.style,{display:"flex",alignItems:"center",gap:"12px",color:"#fff",padding:"8px 4px"});
+function loadExternalScriptOnce(src,test){
+  if(test())return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const existing=[...document.scripts].find(x=>x.src===src);
+    if(existing){existing.addEventListener("load",()=>resolve(),{once:true});existing.addEventListener("error",reject,{once:true});return;}
+    const script=document.createElement("script");script.src=src;script.onload=()=>test()?resolve():reject(new Error("Kutubxona yuklanmadi"));script.onerror=()=>reject(new Error("Kutubxonani yuklab bo‘lmadi"));document.head.appendChild(script);
+  });
+}
+function createLessonViewer(title){
+  const old=document.getElementById("lessonMaterialViewer");if(old)old.remove();
+  const overlay=document.createElement("div");overlay.id="lessonMaterialViewer";
+  Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"99999",background:"rgba(15,23,42,.94)",display:"flex",flexDirection:"column",padding:"12px"});
+  const bar=document.createElement("div");Object.assign(bar.style,{display:"flex",alignItems:"center",gap:"12px",color:"#fff",padding:"8px 4px"});
   const heading=document.createElement("strong");heading.textContent=title;heading.style.flex="1";
   const close=document.createElement("button");close.type="button";close.textContent="Yopish";
-  close.addEventListener("click",()=>overlay.remove());
+  close.addEventListener("click",()=>{if(overlay.dataset.objectUrl)URL.revokeObjectURL(overlay.dataset.objectUrl);overlay.remove();});
   bar.append(heading,close);
-  const frame=document.createElement("iframe");
-  frame.title=title;
-  frame.style.cssText="width:100%;height:calc(100% - 48px);border:0;border-radius:10px;background:#fff;flex:1";
-  if(kind==="game"){
-    frame.src=url;
-    frame.setAttribute("sandbox","allow-scripts allow-forms allow-pointer-lock allow-downloads");
-    frame.setAttribute("allow","fullscreen; gamepad");
-  }else{
-    frame.src="https://docs.google.com/gview?embedded=1&url="+encodeURIComponent(url);
-    frame.setAttribute("referrerpolicy","no-referrer");
-  }
-  overlay.append(bar,frame);
-  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
-  document.body.append(overlay);
+  const body=document.createElement("div");body.style.cssText="flex:1;min-height:0;background:#fff;border-radius:10px;overflow:auto;";body.textContent="Material ochilmoqda...";
+  overlay.append(bar,body);overlay.addEventListener("click",e=>{if(e.target===overlay)close.click();});document.body.append(overlay);
+  return {overlay,body};
+}
+async function openLessonMaterialViewer(material){
+  const {overlay,body}=createLessonViewer(material.title);
+  try{
+    const ext=(material.original_filename.split(".").pop()||"").toLowerCase();
+    if(material.material_type==="document"&&ext==="doc"){
+      body.textContent="Bu eski .doc format. Hujjatni Microsoft Word yoki LibreOffice’da ochib, “Save As / Boshqa nom bilan saqlash” orqali .docx formatiga aylantiring va qayta yuklang. Maxfiy hujjatlaringiz Google’ga yuborilmaydi.";
+      return;
+    }
+    const {data:blob,error}=await supabaseClient.storage.from("lesson-materials").download(material.storage_path);
+    if(error)throw error;
+    if(material.material_type==="game"){
+      const url=URL.createObjectURL(blob);overlay.dataset.objectUrl=url;
+      const frame=document.createElement("iframe");frame.title=material.title;
+      frame.setAttribute("sandbox","allow-scripts allow-forms allow-pointer-lock allow-downloads");
+      frame.setAttribute("allow","fullscreen; gamepad");
+      frame.style.cssText="width:100%;height:100%;min-height:65vh;border:0;background:#fff";
+      frame.src=url;body.replaceChildren(frame);return;
+    }
+    if(ext!=="docx")throw new Error("Faqat .docx hujjatni sayt ichida ko‘rish mumkin.");
+    await loadExternalScriptOnce("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js",()=>!!window.mammoth);
+    await loadExternalScriptOnce("https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js",()=>!!window.DOMPurify);
+    const result=await window.mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});
+    const safe=window.DOMPurify.sanitize(result.value,{USE_PROFILES:{html:true}});
+    const frame=document.createElement("iframe");frame.title=material.title;
+    frame.setAttribute("sandbox","");frame.style.cssText="width:100%;height:100%;min-height:75vh;border:0;background:#fff";
+    frame.srcdoc="<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{font:16px/1.65 Arial,sans-serif;color:#222;max-width:900px;margin:28px auto;padding:0 22px}img{max-width:100%;height:auto}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid #aaa;padding:6px}</style></head><body>"+safe+"</body></html>";
+    body.replaceChildren(frame);
+  }catch(e){body.textContent="Materialni ochishda xato: "+(e.message||"Noma’lum xato");}
 }
 async function renderGroupMaterials(root,kind){
   root.textContent="Materiallar yuklanmoqda...";
-  const {data,error}=await supabaseClient.from("lesson_materials")
-    .select("id,title,original_filename,storage_path,created_at")
-    .eq("group_id",currentGroup.id).eq("material_type",kind).order("created_at",{ascending:false});
+  const {data,error}=await supabaseClient.from("lesson_materials").select("id,title,original_filename,storage_path,created_at").eq("group_id",currentGroup.id).eq("material_type",kind).order("created_at",{ascending:false});
   if(error)throw new Error("Materiallarni olishda xato: "+error.message);
   root.replaceChildren();
   if(!data?.length){root.textContent=kind==="game"?"Bu guruhga hali HTML o‘yin biriktirilmagan.":"Bu guruhga hali Word hujjat biriktirilmagan.";return;}
   for(const m of data){
     const row=document.createElement("div");row.className="student-row";
     const name=document.createElement("span");name.textContent=(kind==="game"?"🎮 ":"📄 ")+m.title+" — "+m.original_filename;
-    const button=document.createElement("button");button.type="button";button.className="action-btn";
-    button.textContent=kind==="game"?"O‘ynash":"Hujjatni ochish";
-    button.addEventListener("click",async()=>{
-      button.disabled=true;
-      try{
-        const {data:signed,error:signedError}=await supabaseClient.storage.from("lesson-materials").createSignedUrl(m.storage_path,3600);
-        if(signedError)throw signedError;
-        openLessonMaterialViewer(m.title,signed.signedUrl,kind);
-      }catch(e){alert("Materialni ochishda xato: "+(e.message||"Noma’lum xato"));}
-      finally{button.disabled=false;}
-    });
+    const button=document.createElement("button");button.type="button";button.className="action-btn";button.textContent=kind==="game"?"O‘ynash":"Hujjatni ochish";
+    button.addEventListener("click",async()=>{button.disabled=true;await openLessonMaterialViewer({...m,material_type:kind});button.disabled=false;});
     row.append(name,button);root.append(row);
   }
 }
@@ -1190,25 +1202,14 @@ async function loadStudentMaterials(){
   const {data:student,error}=await supabaseClient.from("students").select("group_id").eq("auth_user_id",auth.user.id).single();
   if(error||!student)throw new Error("Sizga biriktirilgan guruh topilmadi.");
   const root=byId("studentMaterialsList");root.replaceChildren();
-  const {data,error:materialsError}=await supabaseClient.from("lesson_materials")
-    .select("id,title,material_type,original_filename,storage_path,created_at")
-    .eq("group_id",student.group_id).order("created_at",{ascending:false});
+  const {data,error:materialsError}=await supabaseClient.from("lesson_materials").select("id,title,material_type,original_filename,storage_path,created_at").eq("group_id",student.group_id).order("created_at",{ascending:false});
   if(materialsError)throw new Error("Materiallarni olishda xato: "+materialsError.message);
   if(!data?.length){root.textContent="Guruhingizga hali dars materiali yuklanmagan.";return;}
   for(const m of data){
     const row=document.createElement("div");row.className="student-row";
     const info=document.createElement("span");info.textContent=(m.material_type==="game"?"🎮 ":"📄 ")+m.title+" — "+m.original_filename;
-    const button=document.createElement("button");button.type="button";button.className="action-btn";
-    button.textContent=m.material_type==="game"?"O‘ynash":"Hujjatni ochish";
-    button.addEventListener("click",async()=>{
-      button.disabled=true;
-      try{
-        const {data:signed,error:signedError}=await supabaseClient.storage.from("lesson-materials").createSignedUrl(m.storage_path,3600);
-        if(signedError)throw signedError;
-        openLessonMaterialViewer(m.title,signed.signedUrl,m.material_type);
-      }catch(e){alert("Materialni ochishda xato: "+(e.message||"Noma’lum xato"));}
-      finally{button.disabled=false;}
-    });
+    const button=document.createElement("button");button.type="button";button.className="action-btn";button.textContent=m.material_type==="game"?"O‘ynash":"Hujjatni ochish";
+    button.addEventListener("click",async()=>{button.disabled=true;await openLessonMaterialViewer(m);button.disabled=false;});
     row.append(info,button);root.append(row);
   }
   byId("studentMaterialsMessage").textContent=data.length+" ta material topildi.";
