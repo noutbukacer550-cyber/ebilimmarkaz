@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://noutbukacer550-cyber.github.io/ebilimmarkaz/sitemap.xml
