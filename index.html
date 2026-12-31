@@ -1180,12 +1180,55 @@ async function openLessonMaterialViewer(material){
     body.replaceChildren(frame);
   }catch(e){body.textContent="Materialni ochishda xato: "+(e.message||"Noma’lum xato");}
 }
+async function uploadTeacherGroupMaterial(kind){
+  const isGame=kind==="game";
+  const title=byId("teacherMaterialTitle").value.trim();
+  const file=byId("teacherMaterialFile").files[0];
+  const status=byId("teacherMaterialStatus");
+  const button=byId("teacherMaterialUpload");
+  if(!currentGroup?.id){status.textContent="Guruh aniqlanmadi.";return;}
+  if(!title||!file){status.textContent="Material nomi va faylni tanlang.";return;}
+  const ext=(file.name.split(".").pop()||"").toLowerCase();
+  if(isGame&&ext!=="html"){status.textContent="Faqat .html fayl yuklash mumkin.";return;}
+  if(!isGame&&!["doc","docx"].includes(ext)){status.textContent="Faqat .doc yoki .docx fayl yuklash mumkin.";return;}
+  if(file.size>50*1024*1024){status.textContent="Fayl hajmi 50 MB dan oshmasligi kerak.";return;}
+  button.disabled=true;button.textContent="Yuklanmoqda...";status.textContent="Fayl yuklanmoqda...";
+  let path="";
+  try{
+    const {data:auth,error:authError}=await supabaseClient.auth.getUser();
+    if(authError||!auth.user||auth.user.app_metadata?.role!=="teacher")throw new Error("Faqat o‘qituvchi material yuklay oladi.");
+    const {data:group,error:groupError}=await supabaseClient.from("study_groups").select("id,center_id").eq("id",currentGroup.id).single();
+    if(groupError||!group)throw new Error("Guruh topilmadi yoki unga ruxsat yo‘q.");
+    path=group.id+"/"+Date.now()+"_"+safeMaterialFilename(file.name);
+    const {error:uploadError}=await supabaseClient.storage.from("lesson-materials").upload(path,file,{upsert:false,contentType:file.type||undefined});
+    if(uploadError)throw uploadError;
+    const {error:insertError}=await supabaseClient.from("lesson_materials").insert({
+      group_id:group.id,center_id:group.center_id,uploaded_by:auth.user.id,title,
+      material_type:kind,original_filename:file.name,storage_path:path
+    });
+    if(insertError){await supabaseClient.storage.from("lesson-materials").remove([path]);path="";throw insertError;}
+    status.textContent="Muvaffaqiyatli yuklandi.";
+    byId("teacherMaterialTitle").value="";byId("teacherMaterialFile").value="";
+    await renderGroupMaterials(byId("groupTabContent"),kind);
+  }catch(error){status.textContent="Yuklashda xato: "+(error.message||"Noma’lum xato");}
+  finally{button.disabled=false;button.textContent=isGame?"HTML o‘yinni yuklash":"Word hujjatni yuklash";}
+}
 async function renderGroupMaterials(root,kind){
   root.textContent="Materiallar yuklanmoqda...";
   const {data,error}=await supabaseClient.from("lesson_materials").select("id,title,original_filename,storage_path,created_at").eq("group_id",currentGroup.id).eq("material_type",kind).order("created_at",{ascending:false});
   if(error)throw new Error("Materiallarni olishda xato: "+error.message);
   root.replaceChildren();
-  if(!data?.length){root.textContent=kind==="game"?"Bu guruhga hali HTML o‘yin biriktirilmagan.":"Bu guruhga hali Word hujjat biriktirilmagan.";return;}
+  const upload=document.createElement("div");upload.className="material-card";upload.style.marginBottom="16px";
+  const heading=document.createElement("h3");heading.textContent=kind==="game"?"🎮 Guruhga HTML o‘yin yuklash":"📄 Guruhga Word hujjat yuklash";
+  const titleLabel=document.createElement("label");titleLabel.textContent="Material nomi";
+  const titleInput=document.createElement("input");titleInput.id="teacherMaterialTitle";titleInput.maxLength=100;titleInput.placeholder=kind==="game"?"Masalan: Ingliz tili mashqi":"Masalan: 5-mavzu — uyga vazifa";
+  const fileLabel=document.createElement("label");fileLabel.textContent=kind==="game"?"HTML fayl":"Word fayl (.doc yoki .docx)";
+  const fileInput=document.createElement("input");fileInput.id="teacherMaterialFile";fileInput.type="file";fileInput.accept=kind==="game"?".html,text/html":".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const uploadButton=document.createElement("button");uploadButton.id="teacherMaterialUpload";uploadButton.type="button";uploadButton.className="action-btn";uploadButton.textContent=kind==="game"?"HTML o‘yinni yuklash":"Word hujjatni yuklash";
+  const status=document.createElement("p");status.id="teacherMaterialStatus";status.className="material-status";status.setAttribute("aria-live","polite");
+  uploadButton.addEventListener("click",()=>uploadTeacherGroupMaterial(kind));
+  upload.append(heading,titleLabel,titleInput,fileLabel,fileInput,uploadButton,status);root.append(upload);
+  if(!data?.length){const empty=document.createElement("p");empty.className="small";empty.textContent=kind==="game"?"Bu guruhga hali HTML o‘yin biriktirilmagan.":"Bu guruhga hali Word hujjat biriktirilmagan.";root.append(empty);return;}
   for(const m of data){
     const row=document.createElement("div");row.className="student-row";
     const name=document.createElement("span");name.textContent=(kind==="game"?"🎮 ":"📄 ")+m.title+" — "+m.original_filename;
