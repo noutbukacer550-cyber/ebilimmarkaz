@@ -163,12 +163,14 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
 @media(max-width:760px){.report-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.report-card{padding:13px}.report-card strong{font-size:21px}}
 @media(max-width:420px){.report-cards{gap:8px}.report-card strong{font-size:18px}}
 
+
+.application-modal-label{display:block;text-align:left;font-weight:600;margin-top:9px;color:#425b52}.login textarea{width:100%;padding:12px;margin:9px 0;border:1px solid #d5e0dc;border-radius:8px;font:inherit;resize:vertical}.application-detail{line-height:1.7}.application-detail strong{color:#14624f}
 </style>
 </head>
 <body>
 <header class="site-header">
   <div class="brand"><h1>📘 eBilimMarkaz</h1><p>Bilim sari ishonchli qadam!</p></div>
-  <div class="header-actions"><span id="profileBadge" class="profile-badge">👤 Profil</span><button type="button" id="logoutButton" class="logout-top hidden">Chiqish ↗</button></div>
+  <div class="header-actions"><button type="button" id="openApplicationButton" class="logout-top">Ariza yuborish</button><span id="profileBadge" class="profile-badge">👤 Profil</span><button type="button" id="logoutButton" class="logout-top hidden">Chiqish ↗</button></div>
 </header>
 <main>
   <section class="welcome" id="welcome">
@@ -181,6 +183,21 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
     <div class="card"><div class="emoji">👩‍🏫</div><h3>O‘qituvchilar</h3><p>O‘qituvchilar kabineti</p></div>
     <div class="card"><div class="emoji">🎓</div><h3>O‘quvchilar</h3><p>O‘quvchilar ma’lumotlari</p></div>
     <div class="card"><div class="emoji">📊</div><h3>Natijalar</h3><p>Davomat va baholar</p></div>
+  </section>
+  <section id="applicationPanel" class="login" style="display:none;max-width:650px">
+    <h2>🏫 O‘quv markaz ochish uchun ariza</h2>
+    <p class="small">Ariza yuborish bepul. Ma’lumotlar admin tomonidan ko‘rib chiqiladi. Tasdiqlangandan keyin login va parol alohida yaratiladi va SMS orqali yuboriladi.</p>
+    <label>O‘quv markaz nomi</label><input id="appCenterName" maxlength="150" placeholder="Markaz nomi">
+    <label>Markaz manzili</label><input id="appCenterAddress" maxlength="250" placeholder="Viloyat, tuman, ko‘cha">
+    <label>Mas’ul shaxs (rahbar) F.I.Sh.</label><input id="appResponsibleName" maxlength="150" placeholder="To‘liq ism-familiya">
+    <label>Telefon raqami</label><input id="appPhone" type="tel" maxlength="30" placeholder="+998 90 123 45 67">
+    <label>O‘qituvchi F.I.Sh.</label><input id="appTeacherName" maxlength="150" placeholder="O‘qituvchi to‘liq ismi">
+    <label>O‘qituvchi uchun so‘ralayotgan login</label><input id="appTeacherUsername" maxlength="40" placeholder="Masalan: ali_teacher">
+    <label>Boshqa o‘qituvchilar soni</label><input id="appOtherTeachers" type="number" min="0" max="100" value="0">
+    <label>Qo‘shimcha izoh (ixtiyoriy)</label><textarea id="appNotes" rows="3" maxlength="1000" placeholder="Qo‘shimcha ma’lumot..."></textarea>
+    <button type="button" id="submitApplicationButton">Arizani yuborish</button>
+    <button type="button" id="cancelApplicationButton" class="secondary">Orqaga</button>
+    <p id="applicationMessage" aria-live="polite"></p>
   </section>
   <section class="login" id="login">
     <h2>Tizimga kirish</h2>
@@ -244,6 +261,12 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
       <tbody id="teachersTable"><tr><td colspan="7">Ma’lumotlar yuklanmoqda...</td></tr></tbody></table></div>
       <p id="teacherMessage" aria-live="polite"></p>
       <p class="small">Parollar xavfsizlik sababli jadvalda ko‘rsatilmaydi. Tahrirlash oynasida F.I.Sh., login, markaz, tarif va hisob holatini o‘zgartirishingiz mumkin. Parolni almashtirish alohida funksiya orqali bajariladi.</p>
+    </section>
+    <section id="applicationsPanel" class="management hidden">
+      <div class="management-header"><h2>📨 Kirish uchun arizalar</h2><button type="button" id="refreshApplicationsButton" class="secondary">Yangilash</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Markaz</th><th>Mas’ul shaxs</th><th>Telefon</th><th>O‘qituvchi</th><th>Login</th><th>Holat</th><th>Amallar</th></tr></thead><tbody id="applicationsTable"><tr><td colspan="7">Arizalar yuklanmoqda...</td></tr></tbody></table></div>
+      <p id="applicationsMessage" aria-live="polite"></p>
+      <div id="applicationDetails" class="form-panel hidden"></div>
     </section>
     <section id="materialsPanel" class="management hidden">
       <div class="management-header"><h2>📂 Dars materiallari</h2><span class="small">HTML o‘yinlar va Word hujjatlar</span></div>
@@ -472,23 +495,23 @@ async function login(){
 }
 
 function showDashboard(user,role){
-  byId("welcome").classList.add("hidden");byId("publicCards").classList.add("hidden");byId("login").style.display="none";byId("dashboard").style.display="block";
+  byId("welcome").classList.add("hidden");byId("publicCards").classList.add("hidden");byId("login").style.display="none";byId("applicationPanel").style.display="none";byId("openApplicationButton").classList.add("hidden");byId("dashboard").style.display="block";
   byId("logoutButton").classList.remove("hidden");
   const titles={owner_admin:"Platforma egasi — Admin kabineti",teacher:"O‘qituvchi kabineti",student:"O‘quvchi kabineti"};
   byId("dashboardTitle").textContent=titles[role]||"Kabinet";
   byId("dashboardWelcome").textContent="Tizimga muvaffaqiyatli kirdingiz: "+(user.email||"");
   byId("profileBadge").textContent="👤 "+(user.email||"Profil");
-  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim","Materiallarim"];
+  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim","Materiallarim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
   if(grid.firstElementChild)grid.firstElementChild.classList.add("active");
   byId("teacherHome").classList.toggle("hidden",role!=="teacher");
-  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("materialsPanel").classList.add("hidden");byId("studentMaterialsPanel").classList.add("hidden");byId("reportPanel").classList.add("hidden");
+  byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("applicationsPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("materialsPanel").classList.add("hidden");byId("studentMaterialsPanel").classList.add("hidden");byId("reportPanel").classList.add("hidden");
 }
 async function logout(){
   if(supabaseClient)await supabaseClient.auth.signOut();
   byId("logoutButton").classList.add("hidden");
-  byId("dashboard").style.display="none";byId("welcome").classList.remove("hidden");byId("publicCards").classList.remove("hidden");
+  byId("dashboard").style.display="none";byId("welcome").classList.remove("hidden");byId("publicCards").classList.remove("hidden");byId("openApplicationButton").classList.remove("hidden");byId("applicationPanel").style.display="none";
   byId("email").value="";byId("password").value="";byId("login").style.display="none";
   byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("groupForm").classList.add("hidden");byId("centerForm").classList.add("hidden");byId("teacherForm").classList.add("hidden");resetTeacherForm();
   currentAdminUser=null;
@@ -522,6 +545,11 @@ byId("dashboardGrid").addEventListener("click",async event=>{
     if(!supabaseClient){teacherMessage("Supabase bilan ulanish sozlanmagan.",true);return;}
     try{await requireOwner();byId("teachersPanel").classList.remove("hidden");byId("centersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");await loadCentersForTeacher();await loadTeachersList();byId("teachersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){teacherMessage(error.message,true);}
+  }else if(item.textContent.trim()==="Kirish uchun arizalar"){
+    byId("teacherHome").classList.add("hidden");
+    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
+    try{await requireOwner();byId("applicationsPanel").classList.remove("hidden");await loadApplications();byId("applicationsPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    catch(error){byId("applicationsMessage").textContent="Arizalarni ochishda xato: "+error.message;}
   }else if(item.textContent.trim()==="Dars materiallari"){
     byId("teacherHome").classList.add("hidden");
     try{
@@ -1507,6 +1535,80 @@ byId("wordFile").addEventListener("change",()=>{
 });
 byId("checkGameFile").addEventListener("click",()=>uploadLessonMaterial("game"));
 byId("checkWordFile").addEventListener("click",()=>uploadLessonMaterial("document"));
+
+
+function applicationMessage(message,error=false){const el=byId("applicationMessage");el.textContent=message;el.style.color=error?"#dc2626":"#15803d";}
+byId("openApplicationButton").addEventListener("click",()=>{
+  byId("welcome").classList.add("hidden");byId("publicCards").classList.add("hidden");byId("login").style.display="none";
+  byId("applicationPanel").style.display="block";applicationMessage("");byId("applicationPanel").scrollIntoView({behavior:"smooth",block:"start"});
+});
+byId("cancelApplicationButton").addEventListener("click",()=>{
+  byId("applicationPanel").style.display="none";byId("welcome").classList.remove("hidden");byId("publicCards").classList.remove("hidden");applicationMessage("");
+});
+byId("submitApplicationButton").addEventListener("click",async()=>{
+  const payload={
+    center_name:byId("appCenterName").value.trim(),
+    center_address:byId("appCenterAddress").value.trim(),
+    responsible_name:byId("appResponsibleName").value.trim(),
+    phone:byId("appPhone").value.trim(),
+    teacher_name:byId("appTeacherName").value.trim(),
+    teacher_username:byId("appTeacherUsername").value.trim(),
+    other_teachers_count:Number(byId("appOtherTeachers").value||0),
+    notes:byId("appNotes").value.trim()||null,
+    status:"pending"
+  };
+  if(!payload.center_name||!payload.center_address||!payload.responsible_name||!payload.phone||!payload.teacher_name||!payload.teacher_username){applicationMessage("Iltimos, barcha majburiy maydonlarni to‘ldiring.",true);return;}
+  if(!/^[a-zA-Z0-9_.-]{3,40}$/.test(payload.teacher_username)){applicationMessage("Login 3–40 belgi bo‘lsin; lotin harflari, raqam, nuqta, _ yoki - ishlating.",true);return;}
+  if(!Number.isInteger(payload.other_teachers_count)||payload.other_teachers_count<0||payload.other_teachers_count>100){applicationMessage("O‘qituvchilar sonini to‘g‘ri kiriting.",true);return;}
+  const button=byId("submitApplicationButton");button.disabled=true;button.textContent="Yuborilmoqda...";
+  try{
+    await ensureSupabaseClient();
+    const {error}=await supabaseClient.from("center_applications").insert(payload);
+    if(error)throw error;
+    applicationMessage("Arizangiz muvaffaqiyatli yuborildi! Admin ko‘rib chiqqach, siz bilan telefon orqali bog‘lanadi. Hozircha login va parol yaratilmaydi.");
+    ["appCenterName","appCenterAddress","appResponsibleName","appPhone","appTeacherName","appTeacherUsername","appNotes"].forEach(id=>byId(id).value="");
+    byId("appOtherTeachers").value="0";
+  }catch(error){applicationMessage("Arizani yuborishda xato: "+(error.message||"Qayta urinib ko‘ring."),true);}
+  finally{button.disabled=false;button.textContent="Arizani yuborish";}
+});
+async function loadApplications(){
+  const table=byId("applicationsTable");table.replaceChildren();byId("applicationsMessage").textContent="Yuklanmoqda...";
+  const {data,error}=await supabaseClient.from("center_applications").select("*").order("created_at",{ascending:false});
+  if(error)throw error;
+  if(!data?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="Hozircha arizalar yo‘q.";tr.append(td);table.append(tr);byId("applicationsMessage").textContent="";return;}
+  data.forEach(a=>{
+    const tr=document.createElement("tr");
+    [a.center_name,a.responsible_name,a.phone,a.teacher_name,a.teacher_username].forEach(v=>{const td=document.createElement("td");td.textContent=v||"—";tr.append(td);});
+    const st=document.createElement("td");st.textContent=a.status==="pending"?"Kutilmoqda":a.status==="approved"?"Tasdiqlangan":"Rad etilgan";tr.append(st);
+    const actions=document.createElement("td"),details=document.createElement("button");details.type="button";details.className="action-btn secondary";details.textContent="Batafsil";
+    details.addEventListener("click",()=>showApplicationDetails(a));actions.append(details);
+    if(a.status==="pending"){
+      const approve=document.createElement("button");approve.type="button";approve.className="action-btn";approve.textContent="Tasdiqlash";approve.addEventListener("click",()=>updateApplicationStatus(a.id,"approved"));
+      const reject=document.createElement("button");reject.type="button";reject.className="action-btn danger";reject.textContent="Rad etish";reject.addEventListener("click",()=>updateApplicationStatus(a.id,"rejected"));
+      actions.append(approve,reject);
+    }
+    tr.append(actions);table.append(tr);
+  });
+  byId("applicationsMessage").textContent="Jami arizalar: "+data.length+" ta.";
+}
+function showApplicationDetails(a){
+  const root=byId("applicationDetails");root.replaceChildren();root.classList.remove("hidden");
+  const h=document.createElement("h3");h.textContent="Ariza tafsilotlari";root.append(h);
+  const lines=[["Markaz",a.center_name],["Manzil",a.center_address],["Mas’ul shaxs",a.responsible_name],["Telefon",a.phone],["O‘qituvchi",a.teacher_name],["So‘ralgan login",a.teacher_username],["Boshqa o‘qituvchilar soni",String(a.other_teachers_count??0)],["Izoh",a.notes||"Yo‘q"],["Yuborilgan vaqt",new Date(a.created_at).toLocaleString("uz-UZ")]];
+  lines.forEach(([label,value])=>{const p=document.createElement("p");p.className="application-detail";const b=document.createElement("strong");b.textContent=label+": ";p.append(b,document.createTextNode(value));root.append(p);});
+  const note=document.createElement("p");note.className="notice";note.textContent="Tasdiqlash faqat arizani ma’qullaydi. Markaz va o‘qituvchi akkauntini admin alohida yaratadi; login-parol SMS orqali qo‘lda yuboriladi.";root.append(note);
+}
+async function updateApplicationStatus(id,status){
+  const label=status==="approved"?"tasdiqlash":"rad etish";
+  if(!confirm("Arizani "+label+"ni xohlaysizmi?"))return;
+  try{
+    await requireOwner();
+    const {error}=await supabaseClient.from("center_applications").update({status}).eq("id",id);
+    if(error)throw error;
+    byId("applicationDetails").classList.add("hidden");await loadApplications();
+  }catch(error){byId("applicationsMessage").textContent="Holatni yangilashda xato: "+error.message;}
+}
+byId("refreshApplicationsButton").addEventListener("click",async()=>{try{await requireOwner();await loadApplications();}catch(e){byId("applicationsMessage").textContent=e.message;}});
 
 byId("openLoginButton").addEventListener("click",showLogin);
 byId("loginButton").addEventListener("click",login);
