@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.svg">
 <title>eBilimMarkaz — O‘quv markazlarini boshqarish platformasi</title>
 <meta name="description" content="eBilimMarkaz — o‘quv markazlari uchun guruhlar, o‘quvchilar, o‘qituvchilar, davomat, baholar va hisobotlarni boshqarish platformasi. O‘quv markazingizni boshqarish uchun ariza yuboring.">
 <meta name="robots" content="index, follow">
@@ -138,10 +140,10 @@ th{background:#eff6ff}
 
 /* O‘qituvchi paneli: namunadagi yashil dizayn */
 .header-actions{display:flex;align-items:center;gap:9px}
-.profile-badge{display:inline-flex;align-items:center;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:13px;padding:8px 10px;border:1px solid #ffffff55;border-radius:8px}
+.profile-badge{display:inline-flex;align-items:center;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#17365d;font-size:13px;padding:8px 10px;border:1px solid #dce3ec;border-radius:8px}
 body{background:#eef3f1;color:#17312b;font-family:"Segoe UI",Arial,sans-serif}
-header.site-header{background:#14624f;color:#fff;padding:15px max(16px,calc((100% - 1152px)/2));border:0;box-shadow:none;min-height:74px}
-.brand h1{color:#fff;font-size:23px}.brand p{color:#d8e9e3}
+header.site-header{background:#fff;color:#17365d;padding:12px max(16px,calc((100% - 1152px)/2));border-bottom:1px solid #dce3ec;box-shadow:0 2px 8px #1725540a;min-height:76px}
+.brand{display:flex;align-items:center;min-width:0}.brand-logo{display:block;width:300px;max-width:100%;height:auto;max-height:58px;object-fit:contain;object-position:left center}.brand h1,.brand p{display:none}
 #logoutButton{background:#fff!important;color:#14624f!important;border:1px solid #d5e0dc!important;border-radius:8px!important;padding:8px 14px!important;font-size:13px!important;font-weight:600}
 main{max-width:1184px;margin:0 auto;padding:22px 16px}
 .welcome,.login,.management,.teacher-home{background:#fff;border:1px solid #d5e0dc;border-radius:14px;box-shadow:0 3px 14px #17312b0d}
@@ -166,7 +168,7 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
 .material-card{background:#f7faf8;border-color:#d5e0dc}
 .material-file{background:#edf5f1;border-color:#9bb9ae}
 .action-btn.secondary,.secondary{background:#71847d}
-@media(max-width:600px){header.site-header{padding:12px 14px}.brand h1{font-size:19px}main{padding:14px 10px}.dashboard-grid{margin:0 0 14px}.dashboard-item{padding:10px 13px;font-size:13px}.teacher-home,.management{padding:15px}.header-actions{gap:6px}.profile-badge{max-width:135px;font-size:11px;padding:7px}}
+@media(max-width:600px){header.site-header{padding:10px 14px}.brand-logo{width:220px;max-height:48px}main{padding:14px 10px}.dashboard-grid{margin:0 0 14px}.dashboard-item{padding:10px 13px;font-size:13px}.teacher-home,.management{padding:15px}.header-actions{gap:6px}.profile-badge{max-width:135px;font-size:11px;padding:7px}}
 
 
 /* O‘qituvchi hisoboti */
@@ -191,7 +193,7 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
 </head>
 <body>
 <header class="site-header">
-  <div class="brand"><h1>📘 eBilimMarkaz</h1><p>Bilim sari ishonchli qadam!</p></div>
+  <div class="brand"><img class="brand-logo" src="logo.svg" alt="eBilimMarkaz — To‘garaklar va bilim markazi"></div>
   <div class="header-actions"><button type="button" id="openApplicationButton" class="logout-top">Ariza yuborish</button><span id="profileBadge" class="profile-badge">👤 Profil</span><button type="button" id="logoutButton" class="logout-top hidden">Chiqish ↗</button></div>
 </header>
 <main>
