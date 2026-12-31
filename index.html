@@ -793,7 +793,23 @@ byId("deleteStudentButton").addEventListener("click",async()=>{
   const button=byId("deleteStudentButton");button.disabled=true;button.textContent="O‘chirilmoqda...";
   try{
     const {data,error}=await supabaseClient.functions.invoke("delete-student",{body:{student_id:editingStudentId}});
-    if(error)throw new Error(error.message||"O‘chirish funksiyasida xato.");
+    if(error){
+      let detail=error.message||"O‘chirish funksiyasida xato.";
+      try{
+        const response=error.context;
+        if(response&&typeof response.clone==="function"){
+          const raw=await response.clone().text();
+          if(raw){
+            try{
+              const payload=JSON.parse(raw);
+              detail=payload?.error||payload?.message||payload?.detail||raw;
+            }catch(_){detail=raw;}
+          }
+          detail="Server javobi ("+(response.status||"noma’lum")+"): "+detail;
+        }
+      }catch(_){}
+      throw new Error(detail);
+    }
     if(data?.error||!data?.success)throw new Error(data?.error||"O‘chirish bajarilmadi.");
     byId("studentForm").classList.add("hidden");resetStudentForm();await loadTeacherStudents();
     studentMessage(data.message||"O‘quvchi o‘chirildi.");
