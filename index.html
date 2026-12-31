@@ -1404,18 +1404,8 @@ byId("wordFile").addEventListener("change",()=>{
   const f=byId("wordFile").files[0];
   byId("wordFileStatus").textContent=f?"Tanlandi: "+f.name+" ("+Math.ceil(f.size/1024)+" KB)":"Hozircha fayl tanlanmagan.";
 });
-byId("checkGameFile").addEventListener("click",()=>{
-  const f=byId("gameFile").files[0];
-  if(!f){byId("gameFileStatus").textContent="Avval HTML faylni tanlang.";return;}
-  if(!f.name.toLowerCase().endsWith(".html")){byId("gameFileStatus").textContent="Xato: faqat .html fayl tanlang.";return;}
-  byId("gameFileStatus").textContent="Fayl formati to‘g‘ri. Saqlash funksiyasi Supabase bosqichida ulanadi.";
-});
-byId("checkWordFile").addEventListener("click",()=>{
-  const f=byId("wordFile").files[0];
-  if(!f){byId("wordFileStatus").textContent="Avval Word faylni tanlang.";return;}
-  if(!/\.docx?$/i.test(f.name)){byId("wordFileStatus").textContent="Xato: faqat .doc yoki .docx fayl tanlang.";return;}
-  byId("wordFileStatus").textContent="Fayl formati to‘g‘ri. Saqlash funksiyasi Supabase bosqichida ulanadi.";
-});
+byId("checkGameFile").addEventListener("click",()=>uploadLessonMaterial("game"));
+byId("checkWordFile").addEventListener("click",()=>uploadLessonMaterial("document"));
 
 byId("openLoginButton").addEventListener("click",showLogin);
 byId("loginButton").addEventListener("click",login);
