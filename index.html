@@ -1420,7 +1420,7 @@ async function loadTeachersList(){
   if(!data?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent="Hozircha o‘qituvchilar mavjud emas.";tr.append(td);table.append(tr);teacherMessage("");return;}
   const centerIds=[...new Set(data.map(t=>t.center_id).filter(Boolean))];let centerMap={};
   if(centerIds.length){const {data:centers,error:ce}=await supabaseClient.from("centers").select("id,name").in("id",centerIds);if(!ce)(centers||[]).forEach(c=>centerMap[c.id]=c.name);}
-  data.forEach(t=>{
+  for (const t of data) {
     const tr=document.createElement("tr");
     const {data:debts,error:debtError}=await supabaseClient.from("teacher_debts").select("amount,status").eq("teacher_id",t.id).eq("status","pending");
     const debtTotal=(debts||[]).reduce((sum,d)=>sum+Number(d.amount||0),0);
@@ -1433,7 +1433,7 @@ async function loadTeachersList(){
     const paidBtn=document.createElement("button");paidBtn.type="button";paidBtn.className="action-btn";paidBtn.textContent="To‘landi";paidBtn.disabled=debtTotal<=0;paidBtn.addEventListener("click",()=>markTeacherDebtPaid(t));actions.append(debtBtn,paidBtn);
     const edit=document.createElement("button");edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn";edit.addEventListener("click",()=>editTeacher(t));
     actions.append(edit);tr.append(actions);table.append(tr);
-  });
+  }
   teacherMessage("O‘qituvchilar ro‘yxati yuklandi: "+data.length+" ta.");
 }
 
