@@ -1709,8 +1709,10 @@ async function loadStudentSchedule(){
   await ensureSupabaseClient();
   const {data:auth,error:authError}=await supabaseClient.auth.getUser();
   if(authError||!auth.user||auth.user.app_metadata?.role!=="student")throw new Error("O‘quvchi sessiyasi topilmadi.");
-  const {data:student,error}=await supabaseClient.from("students").select("group_id").eq("auth_user_id",auth.user.id).single();
-  if(error||!student)throw new Error("O‘quvchi guruhi topilmadi.");
+  const {data:student,error}=await supabaseClient.from("students").select("id,group_id").eq("auth_user_id",auth.user.id).maybeSingle();
+  if(error)throw new Error("O‘quvchi ma’lumotini olishda xato: "+error.message);
+  if(!student)throw new Error("Bu akkaunt uchun students jadvalida auth_user_id mos yozuv topilmadi. O‘quvchi akkaunti bilan students yozuvi bog‘lanishini tekshirish kerak.");
+  if(!student.group_id)throw new Error("O‘quvchi topildi, lekin unga group_id biriktirilmagan.");
   const {data:group,error:groupError}=await supabaseClient.from("study_groups").select("name,course_name,lesson_days,lesson_time").eq("id",student.group_id).maybeSingle();
   if(groupError)throw new Error("Guruh dars vaqtini olishda xato: "+groupError.message);
   if(!group)throw new Error("Sizga biriktirilgan guruh topilmadi yoki uni ko‘rish uchun ruxsat yo‘q. O‘qituvchidan guruh sozlamalarini tekshirishni so‘rang.");
