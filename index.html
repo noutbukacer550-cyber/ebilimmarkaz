@@ -533,7 +533,7 @@ async function login(){
 }
 
 function showDashboard(user,role){
-  byId("welcome").classList.add("hidden");byId("publicCards").classList.add("hidden");byId("login").style.display="none";byId("applicationPanel").style.display="none";byId("openApplicationButton").classList.add("hidden");byId("dashboard").style.display="block";
+  byId("welcome").classList.add("hidden");byId("publicInfo").classList.add("hidden");byId("publicCards").classList.add("hidden");byId("login").style.display="none";byId("applicationPanel").style.display="none";byId("openApplicationButton").classList.add("hidden");byId("dashboard").style.display="block";
   byId("logoutButton").classList.remove("hidden");
   const titles={owner_admin:"Platforma egasi — Admin kabineti",teacher:"O‘qituvchi kabineti",student:"O‘quvchi kabineti"};
   byId("dashboardTitle").textContent=titles[role]||"Kabinet";
@@ -551,7 +551,7 @@ function showDashboard(user,role){
 async function logout(){
   if(supabaseClient)await supabaseClient.auth.signOut();
   byId("logoutButton").classList.add("hidden");
-  byId("dashboard").style.display="none";byId("welcome").classList.remove("hidden");byId("publicCards").classList.remove("hidden");byId("openApplicationButton").classList.remove("hidden");byId("applicationPanel").style.display="none";
+  byId("dashboard").style.display="none";byId("welcome").classList.remove("hidden");byId("publicInfo").classList.remove("hidden");byId("publicCards").classList.remove("hidden");byId("openApplicationButton").classList.remove("hidden");byId("applicationPanel").style.display="none";
   byId("email").value="";byId("password").value="";byId("login").style.display="none";
   byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("groupForm").classList.add("hidden");byId("centerForm").classList.add("hidden");byId("teacherForm").classList.add("hidden");resetTeacherForm();
   currentAdminUser=null;
