@@ -223,6 +223,16 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
 #login .small{text-align:center;margin:10px 0 0}
 @media(max-width:700px){.landing-hero{grid-template-columns:1fr;padding:24px 20px;gap:5px}.landing-copy h2{font-size:27px}.landing-art svg{max-width:270px;max-height:190px}.landing-actions{gap:10px}.landing-note{font-size:11px}#publicInfo{padding:16px!important}}
 
+
+/* Tizimga kirish alohida modal oynada ochiladi */
+body.login-open{overflow:hidden}
+body.login-open::before{content:"";position:fixed;inset:0;background:rgba(12,31,26,.58);backdrop-filter:blur(3px);z-index:1000}
+#login{display:none;position:fixed!important;z-index:1001;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px));max-height:calc(100vh - 32px);overflow-y:auto;margin:0!important;padding:30px 26px 24px!important;border-radius:18px!important;box-shadow:0 22px 70px #071b1680!important}
+#login .login-close{position:absolute;right:12px;top:10px;width:34px;height:34px;padding:0;margin:0!important;border-radius:50%;background:#edf4f1!important;color:#426458!important;font-size:24px;line-height:1}
+#login .login-close:hover{background:#dcebe4!important}
+#login h2{padding:0 28px;margin-bottom:20px!important}
+@media(max-width:480px){#login{padding:27px 19px 20px!important}}
+
 </style>
 </head>
 <body>
@@ -286,8 +296,9 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
     <button type="button" id="cancelApplicationButton" class="secondary">Orqaga</button>
     <p id="applicationMessage" aria-live="polite"></p>
   </section>
-  <section class="login" id="login">
-    <h2>Tizimga kirish</h2>
+  <section class="login" id="login" role="dialog" aria-modal="true" aria-labelledby="loginHeading">
+    <button type="button" id="closeLoginButton" class="login-close" aria-label="Kirish oynasini yopish">×</button>
+    <h2 id="loginHeading">Tizimga kirish</h2>
     <select id="role">
       <option value="owner_admin">Platforma egasi (Admin)</option>
       <option value="teacher">O‘qituvchi</option>
@@ -534,7 +545,8 @@ async function ensureSupabaseClient(){
   return supabaseClient;
 }
 
-function showLogin(){byId("login").style.display="block";byId("message").textContent="";byId("login").scrollIntoView({behavior:"smooth",block:"center"});}
+function showLogin(){byId("login").style.display="block";document.body.classList.add("login-open");byId("message").textContent="";setTimeout(()=>byId("email").focus(),80);}
+function closeLogin(){byId("login").style.display="none";document.body.classList.remove("login-open");}
 function setMessage(message,isError=true){byId("message").textContent=message;byId("message").style.color=isError?"#b45309":"#15803d";}
 function centerMessage(message,error=false){byId("centerMessage").textContent=message;byId("centerMessage").style.color=error?"#dc2626":"#15803d";}
 function teacherMessage(message,error=false){byId("teacherMessage").textContent=message;byId("teacherMessage").style.color=error?"#dc2626":"#15803d";}
@@ -610,7 +622,7 @@ async function logout(){
   if(supabaseClient)await supabaseClient.auth.signOut();
   byId("logoutButton").classList.add("hidden");
   byId("dashboard").style.display="none";byId("welcome").classList.remove("hidden");byId("publicInfo").classList.remove("hidden");byId("publicCards").classList.remove("hidden");byId("openApplicationButton").classList.remove("hidden");byId("applicationPanel").style.display="none";
-  byId("email").value="";byId("password").value="";byId("login").style.display="none";
+  byId("email").value="";byId("password").value="";closeLogin();
   byId("centersPanel").classList.add("hidden");byId("teachersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");byId("studentsPanel").classList.add("hidden");byId("groupForm").classList.add("hidden");byId("centerForm").classList.add("hidden");byId("teacherForm").classList.add("hidden");resetTeacherForm();
   currentAdminUser=null;
 }
@@ -1857,6 +1869,8 @@ async function updateApplicationStatus(id,status){
 byId("refreshApplicationsButton").addEventListener("click",async()=>{try{await requireOwner();await loadApplications();}catch(e){byId("applicationsMessage").textContent=e.message;}});
 
 byId("openLoginButton").addEventListener("click",showLogin);
+byId("closeLoginButton").addEventListener("click",closeLogin);
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&document.body.classList.contains("login-open"))closeLogin();});
 byId("loginButton").addEventListener("click",login);
 byId("logoutButton").addEventListener("click",logout);
 checkExistingSession();
