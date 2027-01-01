@@ -1726,7 +1726,7 @@ async function loadStudentAchievements(){
     const {data:teacherId,error:teId}=await supabaseClient.rpc("get_my_group_teacher_id",{p_group_id:student.group_id});
     if(teId)throw new Error("O‘qituvchini aniqlashda xato: "+teId.message);
     if(!teacherId)throw new Error("Guruhingizga o‘qituvchi biriktirilmagan yoki uni aniqlash imkoni bo‘lmadi.");
-    const {data:photos,error:te}=await supabaseClient.from("teacher_achievements").select("id,image_url,description,created_at").eq("teacher_id",center.teacher_id).order("created_at",{ascending:false});
+    const {data:photos,error:te}=await supabaseClient.from("teacher_achievements").select("id,image_url,description,created_at").eq("teacher_id",teacherId).order("created_at",{ascending:false});
     if(te)throw new Error("O‘qituvchi rasmlarini ko‘rish ruxsati yo‘q: "+te.message);
     if(!photos?.length)teacherGallery.textContent="O‘qituvchingiz hozircha tadbir rasmlarini joylamagan.";
     (photos||[]).forEach(photo=>{
