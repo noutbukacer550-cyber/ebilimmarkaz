@@ -1063,7 +1063,6 @@ async function loadTeacherGroups(openTab="students"){
       actions.prepend(open);card.append(title,meta,actions);list.append(card);
     });
   }
-  groupMessage("Jami guruhlar: "+groups.length+" / "+limits.max_groups_per_center);
   byId("addGroupButton").disabled=groups.length>=limits.max_groups_per_center;
   if(groups.length>=limits.max_groups_per_center) groupMessage(limits.max_groups_per_center+" ta guruh limiti to‘lgan. Yangi guruh ochib bo‘lmaydi.",true);
 }
