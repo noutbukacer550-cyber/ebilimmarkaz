@@ -473,7 +473,7 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
         <h2>📚 Guruhlarim</h2>
         <button type="button" id="addGroupButton">+ Yangi guruh</button>
       </div>
-      <div class="notice">Har bir o‘quv markazida ko‘pi bilan 7 ta guruh ochish mumkin. Guruhni faqat unga biriktirilgan o‘qituvchi boshqaradi.</div>
+      <div class="notice" id="groupLimitNotice">Guruhlar soni administrator belgilagan limit asosida cheklanadi. Guruhni faqat unga biriktirilgan o‘qituvchi boshqaradi.</div>
       <div id="groupForm" class="form-panel hidden">
         <h3>Yangi guruh yaratish</h3>
         <label for="groupName">Guruh nomi</label>
@@ -1024,7 +1024,7 @@ async function loadTeacherGroups(openTab="students"){
   if(error) throw new Error("Guruhlarni yuklashda xato: "+error.message);
   const groups=data||[];
   const limits=await getPlatformLimits();
-  const groupNotice=byId("groupsPanel").querySelector(".notice");
+  const groupNotice=byId("groupLimitNotice");
   if(groupNotice)groupNotice.textContent="Har bir o‘quv markazida ko‘pi bilan "+limits.max_groups_per_center+" ta guruh ochish mumkin. Guruhni faqat unga biriktirilgan o‘qituvchi boshqaradi.";
   if(!groups.length){
     const p=document.createElement("p");p.className="small";p.textContent="Hozircha guruhlar yo‘q. «Yangi guruh» tugmasini bosing.";list.append(p);
