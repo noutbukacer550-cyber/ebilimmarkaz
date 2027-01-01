@@ -386,6 +386,7 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
         <div class="checkline"><input type="checkbox" id="teacherActive" checked><label for="teacherActive">O‘qituvchi hisobi faol</label></div>
         <label for="teacherPrice">Oylik foydalanish narxi</label><input id="teacherPrice" type="number" min="0" step="1000" value="0">
         <label for="teacherStartDate">Foydalanish boshlanish sanasi</label><input id="teacherStartDate" type="date">
+        <div id="teacherPermissionEditor" class="form-panel hidden"><h3>🔐 O‘qituvchi bo‘limlariga ruxsat</h3><p class="small">Belgilanmagan bo‘limlar o‘qituvchi kabinetida ko‘rinmaydi va ochilmaydi.</p><div id="teacherPermissionChecks" class="day-options"></div><button type="button" id="saveTeacherPermissions" class="secondary">Ruxsatlarni saqlash</button><p id="teacherPermissionStatus" class="small" aria-live="polite"></p></div>
         <button type="button" id="saveTeacherButton">O‘qituvchini yaratish</button>
         <button type="button" id="deleteTeacherButton" class="danger hidden">O‘qituvchini o‘chirish</button>
         <button type="button" id="cancelTeacherButton" class="secondary">Bekor qilish</button>
@@ -442,6 +443,13 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
       <div class="report-block"><h3>🏫 Markazlar bo‘yicha hisobot</h3><div class="table-wrap"><table class="report-table"><thead><tr><th>O‘quv markazi</th><th>O‘qituvchilar</th><th>Guruhlar</th><th>O‘quvchilar</th><th>Qarzdorlik</th><th>O‘rtacha ball</th></tr></thead><tbody id="adminReportCenters"></tbody></table></div></div>
       <div class="report-block"><h3>📅 Davomat bo‘yicha umumiy ko‘rsatkich</h3><div id="adminReportAttendance" class="report-cards"></div></div>
     </section>
+    <section id="adminSettingsPanel" class="management hidden"><div class="management-header"><div><h2>⚙️ Platforma sozlamalari</h2><p class="small">Platformaning umumiy ishlash tartibi va cheklovlarini boshqaring.</p></div><button type="button" id="reloadAdminSettings" class="secondary">Yangilash</button></div><div class="materials-grid">
+<div class="material-card"><h3>🏷️ 1. Platforma ma’lumotlari</h3><label for="settingSiteName">Platforma nomi</label><input id="settingSiteName" maxlength="100"><label for="settingTagline">Shior</label><input id="settingTagline" maxlength="180"><label for="settingPhone">Aloqa telefoni</label><input id="settingPhone" maxlength="40" placeholder="+998"><label for="settingEmail">Aloqa emaili</label><input id="settingEmail" type="email" maxlength="120"></div>
+<div class="material-card"><h3>🏫 2. Markaz cheklovlari</h3><label for="settingMaxTeachers">Har bir markazdagi o‘qituvchilar soni</label><input id="settingMaxTeachers" type="number" min="1" max="100"><label for="settingMaxGroups">Har bir markazdagi guruhlar soni</label><input id="settingMaxGroups" type="number" min="1" max="500"><label for="settingMaxStudents">Har bir guruhdagi o‘quvchilar soni</label><input id="settingMaxStudents" type="number" min="1" max="500"></div>
+<div class="material-card"><h3>💳 3. Tarif sozlamalari</h3><label for="settingDefaultPrice">Standart oylik narx (so‘m)</label><input id="settingDefaultPrice" type="number" min="0" step="1000"><label for="settingTrialDays">Sinov muddati (kun)</label><input id="settingTrialDays" type="number" min="0" max="365"><p class="small">Yangi o‘qituvchi uchun boshlang‘ich tarif qiymatlari.</p></div>
+<div class="material-card"><h3>🔐 4. Xavfsizlik</h3><div class="checkline"><input id="settingMaintenance" type="checkbox"><label for="settingMaintenance">Texnik xizmat rejimi</label></div><p class="small">Yoqilganda admin bo‘lmagan foydalanuvchilar kabinetga kira olmaydi.</p><div class="checkline"><input id="settingApplications" type="checkbox" checked><label for="settingApplications">Yangi markaz arizalarini qabul qilish</label></div></div>
+<div class="material-card"><h3>🛠️ 5. Umumiy sozlamalar</h3><label for="settingNotice">Saytdagi e’lon (ixtiyoriy)</label><textarea id="settingNotice" rows="4" maxlength="500" placeholder="Foydalanuvchilarga ko‘rsatiladigan xabar..."></textarea><div class="checkline"><input id="settingShowNotice" type="checkbox"><label for="settingShowNotice">E’lonni ko‘rsatish</label></div></div>
+</div><div class="toolbar"><button type="button" id="saveAdminSettings">Sozlamalarni saqlash</button></div><p id="adminSettingsStatus" class="material-status" aria-live="polite"></p></section>
     <section id="studentHomePanel" class="management hidden">
       <div class="management-header"><h2>🏠 Asosiy</h2><span class="small" id="studentHomeGroup"></span></div>
       <div id="studentAbsenceNotice" class="notice hidden" style="border-left:4px solid #dc2626;background:#fff7f7;color:#991b1b;font-weight:650">Farzandingiz bugun darsga kelmadi.</div>
@@ -751,6 +759,7 @@ function showDashboard(user,role){
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
   if(grid.firstElementChild)grid.firstElementChild.classList.add("active");
+  if(role==="teacher")applyTeacherPermissionsToMenu().catch(e=>console.error(e));
   byId("teacherHome").classList.toggle("hidden",role!=="teacher");
   byId("studentHomePanel").classList.toggle("hidden",role!=="student");
   if(role==="student")loadStudentHome();
@@ -802,6 +811,16 @@ byId("refreshAdminTeacherAchievements").addEventListener("click",async()=>{
   try{await loadAdminTeacherAchievements();}catch(e){byId("adminTeacherAchievementsStatus").textContent="Yuklashda xato: "+e.message;}
 });
 
+const TEACHER_SECTIONS=["Mening natijalarim","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"];
+const DEFAULT_TEACHER_SECTIONS=[...TEACHER_SECTIONS];let teacherSectionCache=null;
+async function fetchTeacherSections(teacherId){const {data,error}=await supabaseClient.from("teacher_section_permissions").select("sections").eq("teacher_id",teacherId).maybeSingle();if(error)throw error;return Array.isArray(data?.sections)?data.sections:DEFAULT_TEACHER_SECTIONS;}
+async function teacherSectionAllowed(section){if(!TEACHER_SECTIONS.includes(section))return true;const {data,error}=await supabaseClient.auth.getUser();if(error||!data.user)throw new Error("Sessiya topilmadi.");if(!teacherSectionCache)teacherSectionCache=await fetchTeacherSections(data.user.id);return teacherSectionCache.includes(section);}
+async function applyTeacherPermissionsToMenu(){const {data,error}=await supabaseClient.auth.getUser();if(error||!data.user)return;teacherSectionCache=await fetchTeacherSections(data.user.id);byId("dashboardGrid").querySelectorAll(".dashboard-item").forEach(el=>{const label=el.textContent.trim();if(TEACHER_SECTIONS.includes(label))el.classList.toggle("hidden",!teacherSectionCache.includes(label));});}
+async function loadTeacherPermissionEditor(teacherId){const root=byId("teacherPermissionChecks"),status=byId("teacherPermissionStatus");root.replaceChildren();status.textContent="Ruxsatlar yuklanmoqda...";const selected=await fetchTeacherSections(teacherId);TEACHER_SECTIONS.forEach(section=>{const label=document.createElement("label"),cb=document.createElement("input");cb.type="checkbox";cb.value=section;cb.checked=selected.includes(section);label.append(cb,document.createTextNode(section));root.append(label);});byId("saveTeacherPermissions").dataset.teacherId=teacherId;status.textContent="Kerakli bo‘limlarni belgilang va saqlang.";}
+byId("saveTeacherPermissions").addEventListener("click",async()=>{const teacherId=byId("saveTeacherPermissions").dataset.teacherId;if(!teacherId)return;const sections=[...byId("teacherPermissionChecks").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value),button=byId("saveTeacherPermissions");button.disabled=true;try{await requireOwner();const {error}=await supabaseClient.from("teacher_section_permissions").upsert({teacher_id:teacherId,sections,updated_at:new Date().toISOString()},{onConflict:"teacher_id"});if(error)throw error;byId("teacherPermissionStatus").textContent="Ruxsatlar saqlandi.";}catch(e){byId("teacherPermissionStatus").textContent="Saqlashda xato: "+e.message;}finally{button.disabled=false;}});
+async function loadAdminSettings(){const status=byId("adminSettingsStatus");status.textContent="Sozlamalar yuklanmoqda...";const {data,error}=await supabaseClient.from("platform_settings").select("settings").eq("id",1).maybeSingle();if(error)throw error;const v=data?.settings||{};byId("settingSiteName").value=v.site_name||"eBilimMarkaz";byId("settingTagline").value=v.tagline||"Bilim sari ishonchli qadam!";byId("settingPhone").value=v.contact_phone||"";byId("settingEmail").value=v.contact_email||"";byId("settingMaxTeachers").value=String(v.max_teachers_per_center??1);byId("settingMaxGroups").value=String(v.max_groups_per_center??7);byId("settingMaxStudents").value=String(v.max_students_per_group??30);byId("settingDefaultPrice").value=String(v.default_monthly_price??0);byId("settingTrialDays").value=String(v.free_trial_days??0);byId("settingMaintenance").checked=!!v.maintenance_mode;byId("settingApplications").checked=v.accept_applications!==false;byId("settingNotice").value=v.notice_text||"";byId("settingShowNotice").checked=!!v.show_notice;status.textContent="Sozlamalar yuklandi.";}
+byId("saveAdminSettings").addEventListener("click",async()=>{const status=byId("adminSettingsStatus"),button=byId("saveAdminSettings");const num=(id,min,max)=>{const n=Number(byId(id).value);if(!Number.isInteger(n)||n<min||n>max)throw new Error("Cheklov va tarif qiymatlarini to‘g‘ri kiriting.");return n;};try{await requireOwner();const settings={site_name:byId("settingSiteName").value.trim()||"eBilimMarkaz",tagline:byId("settingTagline").value.trim(),contact_phone:byId("settingPhone").value.trim(),contact_email:byId("settingEmail").value.trim(),max_teachers_per_center:num("settingMaxTeachers",1,100),max_groups_per_center:num("settingMaxGroups",1,500),max_students_per_group:num("settingMaxStudents",1,500),default_monthly_price:num("settingDefaultPrice",0,1000000000),free_trial_days:num("settingTrialDays",0,365),maintenance_mode:byId("settingMaintenance").checked,accept_applications:byId("settingApplications").checked,notice_text:byId("settingNotice").value.trim(),show_notice:byId("settingShowNotice").checked};button.disabled=true;status.textContent="Saqlanmoqda...";const {error}=await supabaseClient.from("platform_settings").upsert({id:1,settings,updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;status.textContent="Platforma sozlamalari saqlandi.";}catch(e){status.textContent="Saqlashda xato: "+e.message;}finally{button.disabled=false;}});
+byId("reloadAdminSettings").addEventListener("click",async()=>{try{await requireOwner();await loadAdminSettings();}catch(e){byId("adminSettingsStatus").textContent=e.message;}});
 async function requireOwner(){
   await ensureSupabaseClient();
   const {data,error}=await supabaseClient.auth.getUser();
@@ -813,8 +832,14 @@ async function requireOwner(){
 byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
   document.querySelectorAll(".dashboard-item").forEach(x=>x.classList.toggle("active",x===item));
-  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","teacherAchievementsPanel","adminTeacherAchievementsPanel","adminReportsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
-  if(item.textContent.trim()==="Asosiy"){
+  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","teacherAchievementsPanel","adminTeacherAchievementsPanel","adminReportsPanel","adminSettingsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
+  const clickedLabel=item.textContent.trim();
+  const {data:sessionForAccess}=await supabaseClient.auth.getUser();
+  if(sessionForAccess?.user?.app_metadata?.role==="teacher" && clickedLabel!=="Asosiy" && !(await teacherSectionAllowed(clickedLabel))){alert("Bu bo‘limga kirish admin tomonidan cheklangan.");return;}
+  if(clickedLabel==="Sozlamalar"){
+    try{await requireOwner();byId("adminSettingsPanel").classList.remove("hidden");await loadAdminSettings();byId("adminSettingsPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    catch(e){byId("adminSettingsStatus").textContent="Sozlamalarni yuklashda xato: "+e.message;}
+  }else if(item.textContent.trim()==="Asosiy"){
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     if(supabaseClient){
       const {data:sessionData}=await supabaseClient.auth.getUser();
@@ -2175,6 +2200,7 @@ function resetTeacherForm(){
   byId("teacherPassword").required=true;byId("teacherPassword").placeholder="Kamida 8 ta belgi";
   byId("deleteTeacherButton").classList.add("hidden");
   byId("teacherForm").querySelector("h3").textContent="Yangi o‘qituvchi";
+  byId("teacherPermissionEditor").classList.add("hidden");
   byId("saveTeacherButton").textContent="O‘qituvchini yaratish";
 }
 
@@ -2189,7 +2215,7 @@ function editTeacher(t){
   byId("teacherPrice").value=String(t.monthly_price??0);byId("teacherStartDate").value=t.usage_start_date||"";
   byId("teacherForm").querySelector("h3").textContent="O‘qituvchini tahrirlash";
   byId("saveTeacherButton").textContent="O‘zgarishlarni saqlash";
-  byId("teacherForm").classList.remove("hidden");teacherMessage("Tahrirlash uchun ma’lumotlarni o‘zgartiring.");
+  byId("teacherForm").classList.remove("hidden");byId("teacherPermissionEditor").classList.remove("hidden");loadTeacherPermissionEditor(t.id).catch(e=>byId("teacherPermissionStatus").textContent="Ruxsatlarni yuklashda xato: "+e.message);teacherMessage("Tahrirlash uchun ma’lumotlarni o‘zgartiring.");
   byId("teacherForm").scrollIntoView({behavior:"smooth",block:"center"});
 }
 
