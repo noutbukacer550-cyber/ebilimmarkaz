@@ -1035,7 +1035,24 @@ async function loadTeacherGroups(openTab="students"){
       meta.textContent="Fan: "+(group.course_name||"—")+" | Kunlar: "+days+" | Vaqt: "+time;
       const actions=document.createElement("div");actions.className="group-actions";
       const open=document.createElement("button");open.type="button";open.textContent="Guruhni ochish";open.className="action-btn";open.textContent=openTab==="attendance"?"Davomatni ochish":openTab==="grades"?"Baholarni ochish":"Guruhni ochish";open.addEventListener("click",()=>openGroup(group,openTab));
-      if(!workMode){const edit=document.createElement("button");edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn secondary";edit.addEventListener("click",()=>editGroup(group));actions.append(edit);}
+      if(!workMode){
+        const edit=document.createElement("button");edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn secondary";edit.addEventListener("click",()=>editGroup(group));
+        const del=document.createElement("button");del.type="button";del.textContent="O‘chirish";del.className="action-btn danger";
+        del.addEventListener("click",async()=>{
+          if(!confirm("«"+(group.name||"Nomsiz guruh")+"» guruhini o‘chirmoqchimisiz?"))return;
+          del.disabled=true;del.textContent="Tekshirilmoqda...";
+          try{
+            const {count,error:studentCountError}=await supabaseClient.from("students").select("id",{count:"exact",head:true}).eq("group_id",group.id);
+            if(studentCountError)throw new Error("Guruh o‘quvchilarini tekshirishda xato: "+studentCountError.message);
+            if((count||0)>0)throw new Error("Bu guruhda "+count+" ta o‘quvchi bor. Avval ularni boshqa guruhga ko‘chiring yoki guruhni bo‘shating.");
+            const {error:deleteError}=await supabaseClient.from("study_groups").delete().eq("id",group.id).eq("center_id",centerId);
+            if(deleteError)throw new Error("Guruhni o‘chirishda xato: "+deleteError.message);
+            await loadTeacherGroups(openTab);
+            groupMessage("Guruh muvaffaqiyatli o‘chirildi.");
+          }catch(e){groupMessage(e.message||"Guruhni o‘chirib bo‘lmadi.",true);del.disabled=false;del.textContent="O‘chirish";}
+        });
+        actions.append(edit,del);
+      }
       actions.prepend(open);card.append(title,meta,actions);list.append(card);
     });
   }
