@@ -432,6 +432,16 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
       <div id="adminMaterialsList" class="data-list"><p class="small">Materiallar yuklanmoqda...</p></div>
       <p id="materialsMessage" class="material-status" aria-live="polite"></p>
     </section>
+    <section id="adminReportsPanel" class="management hidden">
+      <div class="management-header"><div><h2>📊 Umumiy hisobotlar</h2><p class="small">Barcha o‘quv markazlari bo‘yicha platforma statistikasi.</p></div><button type="button" id="refreshAdminReports" class="secondary">Yangilash</button></div>
+      <div class="report-filter"><label for="adminReportPeriod">Hisobot davri
+        <select id="adminReportPeriod"><option value="all">Barcha vaqt</option><option value="month">Shu oy</option><option value="week">Shu hafta</option><option value="today">Bugun</option></select>
+      </label></div>
+      <p id="adminReportMessage" aria-live="polite">Hisobot yuklanmoqda...</p>
+      <div id="adminReportCards" class="report-cards"></div>
+      <div class="report-block"><h3>🏫 Markazlar bo‘yicha hisobot</h3><div class="table-wrap"><table class="report-table"><thead><tr><th>O‘quv markazi</th><th>O‘qituvchilar</th><th>Guruhlar</th><th>O‘quvchilar</th><th>Qarzdorlik</th><th>O‘rtacha ball</th></tr></thead><tbody id="adminReportCenters"></tbody></table></div></div>
+      <div class="report-block"><h3>📅 Davomat bo‘yicha umumiy ko‘rsatkich</h3><div id="adminReportAttendance" class="report-cards"></div></div>
+    </section>
     <section id="studentHomePanel" class="management hidden">
       <div class="management-header"><h2>🏠 Asosiy</h2><span class="small" id="studentHomeGroup"></span></div>
       <div id="studentAbsenceNotice" class="notice hidden" style="border-left:4px solid #dc2626;background:#fff7f7;color:#991b1b;font-weight:650">Farzandingiz bugun darsga kelmadi.</div>
@@ -803,7 +813,7 @@ async function requireOwner(){
 byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
   document.querySelectorAll(".dashboard-item").forEach(x=>x.classList.toggle("active",x===item));
-  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","teacherAchievementsPanel","adminTeacherAchievementsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
+  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","teacherAchievementsPanel","adminTeacherAchievementsPanel","adminReportsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
   if(item.textContent.trim()==="Asosiy"){
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     if(supabaseClient){
@@ -839,6 +849,10 @@ byId("dashboardGrid").addEventListener("click",async event=>{
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     try{await requireOwner();byId("applicationsPanel").classList.remove("hidden");await loadApplications();byId("applicationsPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){byId("applicationsMessage").textContent="Arizalarni ochishda xato: "+error.message;}
+  }else if(item.textContent.trim()==="Hisobotlar"){
+    ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","adminTeacherAchievementsPanel","studentMaterialsPanel","studentHomePanel","studentSchedulePanel","studentAttendancePanel","studentAchievementsPanel","reportPanel"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
+    try{await requireOwner();byId("adminReportsPanel").classList.remove("hidden");await loadAdminReport();byId("adminReportsPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    catch(error){byId("adminReportMessage").textContent="Hisobotni ochishda xato: "+error.message;}
   }else if(item.textContent.trim()==="Dars materiallari"){
     byId("teacherHome").classList.add("hidden");
     try{
@@ -1902,6 +1916,62 @@ function reportPeriodStart(period){
  return null;
 }
 function reportCell(row,value){const td=document.createElement("td");td.textContent=value;row.append(td);}
+async function loadAdminReport(){
+ const message=byId("adminReportMessage"),cards=byId("adminReportCards"),centerBody=byId("adminReportCenters"),attendanceBox=byId("adminReportAttendance");
+ message.textContent="Hisobot yuklanmoqda...";cards.replaceChildren();centerBody.replaceChildren();attendanceBox.replaceChildren();
+ try{
+  await requireOwner();
+  const period=byId("adminReportPeriod").value,start=reportPeriodStart(period);
+  const [centersQ,teachersQ,groupsQ,studentsQ,attendanceQ,gradesQ,debtsQ]=await Promise.all([
+   supabaseClient.from("centers").select("id,name,is_active").order("name"),
+   supabaseClient.from("profiles").select("id,center_id").eq("role","teacher"),
+   supabaseClient.from("study_groups").select("id,center_id,name"),
+   supabaseClient.from("students").select("id,group_id,debt_amount"),
+   supabaseClient.from("attendance").select("student_id,status,attendance_date"),
+   supabaseClient.from("grades").select("student_id,score,max_score,grade_date,created_at"),
+   supabaseClient.from("teacher_debts").select("teacher_id,amount,status").eq("status","pending")
+  ]);
+  for(const [label,q] of [["Markazlar",centersQ],["O‘qituvchilar",teachersQ],["Guruhlar",groupsQ],["O‘quvchilar",studentsQ],["Davomat",attendanceQ],["Baholar",gradesQ],["O‘qituvchi qarzdorligi",debtsQ]])if(q.error)throw new Error(label+" ma’lumotini olishda xato: "+q.error.message);
+  const centers=centersQ.data||[],teachers=teachersQ.data||[],groups=groupsQ.data||[],students=studentsQ.data||[];
+  const groupIds=new Set(groups.map(g=>g.id)),groupMap=new Map(groups.map(g=>[g.id,g]));
+  const studentGroup=new Map(students.map(st=>[st.id,st.group_id]));
+  const periodAttendance=(attendanceQ.data||[]).filter(a=>!start||(a.attendance_date||"")>=start);
+  const periodGrades=(gradesQ.data||[]).filter(g=>!start||(g.grade_date||String(g.created_at||"").slice(0,10))>=start);
+  const percent=g=>Number(g.max_score)>0?Number(g.score)/Number(g.max_score)*100:Number(g.score)||0;
+  const avg=periodGrades.length?periodGrades.reduce((sum,g)=>sum+percent(g),0)/periodGrades.length:0;
+  const studentDebt=students.reduce((sum,st)=>sum+Math.max(0,Number(st.debt_amount)||0),0);
+  const teacherDebt=(debtsQ.data||[]).reduce((sum,d)=>sum+Math.max(0,Number(d.amount)||0),0);
+  const summary=[
+   [String(centers.length),"O‘quv markazlari"],
+   [String(teachers.length),"O‘qituvchilar"],
+   [String(groups.length),"Guruhlar"],
+   [String(students.length),"O‘quvchilar"],
+   [periodGrades.length?avg.toFixed(1)+"%":"—","O‘rtacha ball"],
+   [reportMoney(studentDebt+teacherDebt),"Jami qarzdorlik"]
+  ];
+  summary.forEach(([value,label])=>{const card=document.createElement("div");card.className="report-card";const strong=document.createElement("strong");strong.textContent=value;const span=document.createElement("span");span.textContent=label;card.append(strong,span);cards.append(card);});
+  centers.forEach(center=>{
+   const cGroups=groups.filter(g=>g.center_id===center.id),cGroupIds=new Set(cGroups.map(g=>g.id));
+   const cStudents=students.filter(st=>cGroupIds.has(st.group_id));
+   const cStudentIds=new Set(cStudents.map(st=>st.id));
+   const cTeachers=teachers.filter(t=>t.center_id===center.id);
+   const cGrades=periodGrades.filter(g=>cStudentIds.has(g.student_id));
+   const cAvg=cGrades.length?cGrades.reduce((sum,g)=>sum+percent(g),0)/cGrades.length:0;
+   const debt=cStudents.reduce((sum,st)=>sum+Math.max(0,Number(st.debt_amount)||0),0);
+   const teacherIds=new Set(cTeachers.map(t=>t.id));
+   const tDebt=(debtsQ.data||[]).filter(d=>teacherIds.has(d.teacher_id)).reduce((sum,d)=>sum+Math.max(0,Number(d.amount)||0),0);
+   const tr=document.createElement("tr");reportCell(tr,center.name||"Nomsiz markaz");reportCell(tr,String(cTeachers.length));reportCell(tr,String(cGroups.length));reportCell(tr,String(cStudents.length));reportCell(tr,reportMoney(debt+tDebt));reportCell(tr,cGrades.length?cAvg.toFixed(1)+"%":"—");centerBody.append(tr);
+  });
+  const counts={present:0,absent:0,late:0,dq:0};
+  periodAttendance.forEach(a=>{if(a.status==="present")counts.present++;else if(a.status==="absent")counts.absent++;else if(a.status==="late")counts.late++;else if(a.status==="DQ")counts.dq++;});
+  [["Keldi",counts.present],["Kelmadi",counts.absent],["Kechikdi",counts.late],["DQ",counts.dq]].forEach(([label,value])=>{const card=document.createElement("div");card.className="report-card";const strong=document.createElement("strong");strong.textContent=String(value);const span=document.createElement("span");span.textContent=label;card.append(strong,span);attendanceBox.append(card);});
+  if(!centers.length){const tr=document.createElement("tr");reportCell(tr,"Hozircha markazlar mavjud emas.");centerBody.append(tr);}
+  message.textContent="Hisobot yangilandi. Davr: "+(period==="all"?"barcha vaqt":period==="month"?"shu oy":period==="week"?"shu hafta":"bugun")+".";
+ }catch(error){message.textContent="Hisobotni yuklashda xato: "+(error.message||"Noma’lum xato");}
+}
+byId("adminReportPeriod").addEventListener("change",loadAdminReport);
+byId("refreshAdminReports").addEventListener("click",loadAdminReport);
+
 async function loadTeacherReport(){
  const message=byId("reportMessage"),cards=byId("reportCards"),groupBody=byId("reportGroups"),studentBody=byId("reportStudents");
  message.textContent="Hisobot yuklanmoqda...";cards.replaceChildren();groupBody.replaceChildren();studentBody.replaceChildren();
