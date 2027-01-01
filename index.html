@@ -236,6 +236,8 @@ body.login-open::before{content:"";position:fixed;inset:0;background:rgba(12,31,
 
 .profile-badge{background:#fff!important;border:1px solid #d5e0dc!important;cursor:pointer;font-weight:600}
 .profile-badge:hover{background:#edf4f1!important}
+.profile-badge{display:inline-flex;align-items:center;gap:8px}
+.profile-badge-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid #dce9e2;display:block}
 .profile-panel{position:fixed;z-index:1200;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,calc(100vw - 26px));max-height:calc(100vh - 30px);overflow:auto;background:#fff;border:1px solid #d5e0dc;border-radius:16px;padding:22px;box-shadow:0 20px 70px #071b1680}
 body:has(.profile-panel:not(.hidden)){overflow:hidden}
 body:has(.profile-panel:not(.hidden))::before{content:"";position:fixed;inset:0;background:#0c1f1a99;z-index:1199}
@@ -579,6 +581,17 @@ async function ensureSupabaseClient(){
 }
 
 
+
+function setProfileBadgeAvatar(url){
+  const badge=byId("profileBadge");badge.replaceChildren();
+  if(url){const img=document.createElement("img");img.src=url;img.alt="";img.className="profile-badge-avatar";img.onerror=()=>img.remove();badge.append(img);}
+  badge.append(document.createTextNode("Profil"));
+}
+async function loadProfileBadgeAvatar(userId){
+  try{const q=await supabaseClient.from("user_profiles").select("avatar_url").eq("user_id",userId).maybeSingle();if(!q.error)setProfileBadgeAvatar(q.data?.avatar_url||null);}
+  catch(e){console.warn("Profil rasmi yuklanmadi",e);}
+}
+
 function applySavedTheme(){
   const dark=localStorage.getItem("ebilimmarkaz-theme")==="dark";
   document.body.classList.toggle("dark-mode",dark);
@@ -610,6 +623,7 @@ async function openProfile(){
     byId("profileAbout").value=activeProfileData.about||"";
     byId("profilePhoto").value="";
     showProfilePhoto(activeProfileData.avatar_url||"");
+    setProfileBadgeAvatar(activeProfileData.avatar_url||null);
     byId("profileStatus").textContent="Barcha maydonlar ixtiyoriy. Ma’lumotlaringizni istalgan vaqtda o‘zgartirishingiz mumkin.";
   }catch(e){byId("profileStatus").textContent="Profilni ochishda xato: "+e.message;}
 }
@@ -621,7 +635,7 @@ byId("profilePhoto").addEventListener("change",()=>{
   if(f.size>3*1024*1024){byId("profileStatus").textContent="Rasm hajmi 3 MB dan oshmasin.";byId("profilePhoto").value="";return;}
   showProfilePhoto(URL.createObjectURL(f));
 });
-byId("removeProfilePhoto").addEventListener("click",()=>{byId("profilePhoto").value="";activeProfileData={...(activeProfileData||{}),avatar_url:null};showProfilePhoto("");});
+byId("removeProfilePhoto").addEventListener("click",()=>{byId("profilePhoto").value="";activeProfileData={...(activeProfileData||{}),avatar_url:null};showProfilePhoto("");setProfileBadgeAvatar(null);});
 byId("saveProfileButton").addEventListener("click",async()=>{
   const btn=byId("saveProfileButton"),status=byId("profileStatus");btn.disabled=true;btn.textContent="Saqlanmoqda...";
   try{
@@ -636,7 +650,7 @@ byId("saveProfileButton").addEventListener("click",async()=>{
     }
     const payload={user_id:user.id,birth_date:byId("profileBirthDate").value||null,interests:byId("profileInterests").value.trim()||null,about:byId("profileAbout").value.trim()||null,avatar_url,updated_at:new Date().toISOString()};
     const saved=await supabaseClient.from("user_profiles").upsert(payload,{onConflict:"user_id"});if(saved.error)throw saved.error;
-    activeProfileData=payload;byId("profilePhoto").value="";showProfilePhoto(avatar_url);
+    activeProfileData=payload;byId("profilePhoto").value="";showProfilePhoto(avatar_url);setProfileBadgeAvatar(avatar_url);
     status.textContent="Profil muvaffaqiyatli saqlandi.";
   }catch(e){status.textContent="Saqlashda xato: "+e.message;}
   finally{btn.disabled=false;btn.textContent="Profilni saqlash";}
@@ -705,8 +719,9 @@ function showDashboard(user,role){
   const titles={owner_admin:"Platforma egasi — Admin kabineti",teacher:"O‘qituvchi kabineti",student:"O‘quvchi kabineti"};
   byId("dashboardTitle").textContent=titles[role]||"Kabinet";
   byId("dashboardWelcome").textContent="Tizimga muvaffaqiyatli kirdingiz: "+(user.email||"");
-  byId("profileBadge").textContent="👤 Profil";
+  byId("profileBadge").replaceChildren(document.createTextNode("Profil"));
   activeProfileUser=user;
+  if(role==="teacher"||role==="student")loadProfileBadgeAvatar(user.id);
   const profileAllowed=role==="teacher"||role==="student";
   byId("profileBadge").classList.toggle("hidden",!profileAllowed);
   byId("themeToggle").classList.remove("hidden");
