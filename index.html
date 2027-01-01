@@ -714,8 +714,9 @@ byId("dashboardGrid").addEventListener("click",async event=>{
     try{await loadStudentMaterials();byId("studentMaterialsPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){byId("studentMaterialsMessage").textContent="Materiallarni yuklashda xato: "+error.message;}
   }else if(item.textContent.trim()==="Hisobot"){
-    byId("teacherHome").classList.add("hidden");
-    ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel"].forEach(id=>byId(id).classList.add("hidden"));
+    ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","teacherDebtGate"].forEach(id=>{
+      const panel=byId(id);if(panel)panel.classList.add("hidden");
+    });
     byId("reportPanel").classList.remove("hidden");
     try{await loadTeacherReport();byId("reportPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){byId("reportMessage").textContent="Hisobotni yuklashda xato: "+error.message;}
