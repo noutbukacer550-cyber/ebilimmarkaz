@@ -395,6 +395,12 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
       <p id="teacherMessage" aria-live="polite"></p>
       <p class="small">Parollar xavfsizlik sababli jadvalda ko‘rsatilmaydi. Tahrirlash oynasida F.I.Sh., login, markaz, tarif va hisob holatini o‘zgartirishingiz mumkin. Parolni almashtirish alohida funksiya orqali bajariladi.</p>
     </section>
+        <section id="adminTeacherAchievementsPanel" class="management hidden">
+      <div class="management-header"><h2>📸 O‘qituvchilar tadbir rasmlari</h2><button type="button" id="refreshAdminTeacherAchievements" class="secondary">Yangilash</button></div>
+      <p class="small">Barcha o‘qituvchilar joylagan rasmlar, yuklagan shaxs va sana-vaqt.</p>
+      <div id="adminTeacherAchievementsList" class="materials-grid"></div>
+      <p id="adminTeacherAchievementsStatus" aria-live="polite"></p>
+    </section>
     <section id="teacherDebtGate" class="management hidden"><h2>🔒 Hisob vaqtincha cheklangan</h2><div id="teacherDebtNotice" class="notice" style="font-size:16px;margin:14px 0"></div></section><section id="teacherChatPanel" class="management hidden"><div class="management-header"><h2>💬 Admin bilan yozishma</h2><button type="button" id="refreshTeacherChat" class="secondary">Yangilash</button></div><div id="teacherChatList" class="data-list"></div><label for="teacherChatInput">Xabar matni</label><textarea id="teacherChatInput" rows="4" maxlength="1500" placeholder="Admin uchun xabaringizni yozing..."></textarea><button type="button" id="sendTeacherChat">Xabarni yuborish</button><p id="teacherChatStatus" aria-live="polite"></p></section><section id="teacherMessagesPanel" class="management hidden"><div class="management-header"><h2>💬 O‘qituvchilar bilan yozishmalar</h2><button type="button" id="refreshTeacherMessages" class="secondary">Yangilash</button></div><div id="teacherMessagesList"></div><p id="teacherMessagesStatus" aria-live="polite"></p></section><section id="applicationsPanel" class="management hidden">
       <div class="management-header"><h2>📨 Kirish uchun arizalar</h2><button type="button" id="refreshApplicationsButton" class="secondary">Yangilash</button></div>
       <div class="table-wrap"><table><thead><tr><th>Markaz</th><th>Mas’ul shaxs</th><th>Telefon</th><th>O‘qituvchi</th><th>Login</th><th>Holat</th><th>Amallar</th></tr></thead><tbody id="applicationsTable"><tr><td colspan="7">Arizalar yuklanmoqda...</td></tr></tbody></table></div>
@@ -731,7 +737,7 @@ function showDashboard(user,role){
   byId("profileBadge").classList.toggle("hidden",!profileAllowed);
   byId("themeToggle").classList.remove("hidden");
   applySavedTheme();
-  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Mening natijalarim","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"]:["Asosiy","Mening natijalarim","Davomatim","Dars vaqtim","Materiallarim"];
+  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","O‘qituvchi rasmlari","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Mening natijalarim","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"]:["Asosiy","Mening natijalarim","Davomatim","Dars vaqtim","Materiallarim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
   if(grid.firstElementChild)grid.firstElementChild.classList.add("active");
@@ -756,6 +762,36 @@ async function checkExistingSession(){
 }
 
 let editingCenterId=null,editingTeacherId=null,currentAdminUser=null,activeProfileUser=null,activeProfileData=null;
+async function loadAdminTeacherAchievements(){
+  const root=byId("adminTeacherAchievementsList"),status=byId("adminTeacherAchievementsStatus");
+  root.replaceChildren();status.textContent="Rasmlar yuklanmoqda...";
+  await requireOwner();
+  const {data:photos,error}=await supabaseClient.from("teacher_achievements")
+    .select("id,teacher_id,image_url,description,created_at")
+    .order("created_at",{ascending:false});
+  if(error)throw error;
+  if(!photos?.length){status.textContent="Hozircha o‘qituvchilar rasm joylamagan.";return;}
+  const ids=[...new Set(photos.map(x=>x.teacher_id))];
+  const {data:teachers,error:pe}=await supabaseClient.from("profiles")
+    .select("id,full_name,username").in("id",ids);
+  if(pe)throw pe;
+  const people=new Map((teachers||[]).map(x=>[x.id,x.full_name||x.username||"Noma’lum o‘qituvchi"]));
+  photos.forEach(photo=>{
+    const card=document.createElement("article");card.className="material-card";
+    const img=document.createElement("img");img.src=photo.image_url;img.alt=photo.description||"O‘qituvchi tadbir rasmi";img.loading="lazy";
+    img.style.cssText="width:100%;max-height:300px;object-fit:contain;border-radius:12px";
+    const title=document.createElement("h3");title.textContent=photo.description||"Izohsiz rasm";
+    const who=document.createElement("p");who.textContent="Joylagan o‘qituvchi: "+(people.get(photo.teacher_id)||"Noma’lum o‘qituvchi");
+    const when=document.createElement("p");when.className="small";
+    const d=new Date(photo.created_at);when.textContent="Joylangan vaqt: "+(Number.isNaN(d.getTime())?"Noma’lum":d.toLocaleString("uz-UZ",{dateStyle:"long",timeStyle:"short"}));
+    card.append(img,title,who,when);root.append(card);
+  });
+  status.textContent="Jami "+photos.length+" ta rasm ko‘rsatildi.";
+}
+byId("refreshAdminTeacherAchievements").addEventListener("click",async()=>{
+  try{await loadAdminTeacherAchievements();}catch(e){byId("adminTeacherAchievementsStatus").textContent="Yuklashda xato: "+e.message;}
+});
+
 async function requireOwner(){
   await ensureSupabaseClient();
   const {data,error}=await supabaseClient.auth.getUser();
@@ -767,7 +803,7 @@ async function requireOwner(){
 byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
   document.querySelectorAll(".dashboard-item").forEach(x=>x.classList.toggle("active",x===item));
-  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","teacherAchievementsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
+  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","teacherAchievementsPanel","adminTeacherAchievementsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
   if(item.textContent.trim()==="Asosiy"){
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     if(supabaseClient){
@@ -791,6 +827,9 @@ byId("dashboardGrid").addEventListener("click",async event=>{
     if(!supabaseClient){teacherMessage("Supabase bilan ulanish sozlanmagan.",true);return;}
     try{await requireOwner();byId("teachersPanel").classList.remove("hidden");byId("centersPanel").classList.add("hidden");byId("groupsPanel").classList.add("hidden");await loadCentersForTeacher();await loadTeachersList();byId("teachersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
     catch(error){teacherMessage(error.message,true);}
+  }else if(item.textContent.trim()==="O‘qituvchi rasmlari"){
+    try{await requireOwner();byId("adminTeacherAchievementsPanel").classList.remove("hidden");await loadAdminTeacherAchievements();byId("adminTeacherAchievementsPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    catch(error){byId("adminTeacherAchievementsStatus").textContent="Rasmlarni yuklashda xato: "+error.message;}
   }else if(item.textContent.trim()==="Qarzdorlik va xabarlar"){
     byId("teacherHome").classList.add("hidden");
     ["centersPanel","teachersPanel","applicationsPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
