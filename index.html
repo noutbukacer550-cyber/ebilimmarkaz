@@ -435,6 +435,7 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
       <p id="studentHomeStatus" class="material-status" aria-live="polite"></p>
     </section>
     <section id="studentSchedulePanel" class="management hidden"><div class="management-header"><h2>🕒 Dars vaqtim</h2></div><div id="studentScheduleContent" class="data-list"></div><p id="studentScheduleStatus" class="material-status" aria-live="polite"></p></section>
+    <section id="studentAttendancePanel" class="management hidden"><div class="management-header"><h2>📅 Davomatim</h2></div><p class="small">Darslarga qatnashish tarixingiz va umumiy hisoboti.</p><div id="studentAttendanceSummary" class="report-cards"></div><div class="report-block"><h3>Davomat kunlari</h3><div id="studentAttendanceList" class="data-list"></div></div><p id="studentAttendanceStatus" class="material-status" aria-live="polite"></p></section>
     <section id="studentAchievementsPanel" class="management hidden"><div class="management-header"><h2>🏅 Mening natijalarim</h2></div><div class="material-card"><label for="achievementImage">Yutuq rasmi</label><input id="achievementImage" type="file" accept="image/*"><label for="achievementDescription">Izoh (majburiy)</label><textarea id="achievementDescription" maxlength="500" rows="3" placeholder="Masalan: Matematika fanidan faxriy yorliq oldim"></textarea><button type="button" id="uploadAchievementButton">Rasmni yuklash</button><p id="achievementStatus" class="material-status" aria-live="polite"></p></div><div id="studentAchievementsList" class="data-list"></div></section>
     <section id="studentMaterialsPanel" class="management hidden">
       <div class="management-header"><h2>📚 Dars materiallarim</h2></div>
@@ -765,7 +766,7 @@ async function requireOwner(){
 byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
   document.querySelectorAll(".dashboard-item").forEach(x=>x.classList.toggle("active",x===item));
-  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentAchievementsPanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
+  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
   if(item.textContent.trim()==="Asosiy"){
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     if(supabaseClient){
@@ -842,6 +843,11 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       await loadGroupOptions();
       byId("studentsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){studentMessage(error.message,true);}
+  }else if(item.textContent.trim()==="Davomatim"){
+    ["teacherHome","centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","studentSchedulePanel","studentAchievementsPanel","reportPanel","teacherChatPanel","teacherMessagesPanel"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
+    byId("studentAttendancePanel").classList.remove("hidden");
+    try{await loadStudentAttendance();byId("studentAttendancePanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    catch(error){byId("studentAttendanceStatus").textContent="Davomatni yuklashda xato: "+error.message;}
   }else if(item.textContent.trim()==="Dars vaqtim"){
     ["teacherHome","centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel","teacherChatPanel","teacherMessagesPanel"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
     byId("studentSchedulePanel").classList.remove("hidden");
@@ -1702,6 +1708,34 @@ async function loadStudentAchievements(){
     }catch(e){status.textContent="Yuklashda xato: "+e.message;}
     finally{button.disabled=false;}
   };
+}
+async function loadStudentAttendance(){
+  const summary=byId("studentAttendanceSummary"),list=byId("studentAttendanceList"),status=byId("studentAttendanceStatus");
+  summary.replaceChildren();list.replaceChildren();status.textContent="Davomat ma’lumotlari yuklanmoqda...";
+  await ensureSupabaseClient();
+  const {data:auth,error:authError}=await supabaseClient.auth.getUser();
+  if(authError||!auth.user||auth.user.app_metadata?.role!=="student")throw new Error("O‘quvchi sessiyasi topilmadi.");
+  const {data:student,error:studentError}=await supabaseClient.from("students").select("id").eq("auth_user_id",auth.user.id).maybeSingle();
+  if(studentError)throw new Error("O‘quvchi ma’lumotini olishda xato: "+studentError.message);
+  if(!student)throw new Error("O‘quvchi ma’lumoti topilmadi.");
+  const {data:records,error}=await supabaseClient.from("attendance").select("id,attendance_date,status,note").eq("student_id",student.id).order("attendance_date",{ascending:false});
+  if(error)throw new Error("Davomat yozuvlarini olishda xato: "+error.message);
+  const rows=records||[];
+  const normalized=rows.map(r=>({ ...r, state:r.status==="present"?"present":(r.status==="late"?"late":(r.status==="absent"||r.status==="DQ"?"absent":"other")) }));
+  const counts={present:0,absent:0,late:0,other:0};normalized.forEach(r=>counts[r.state]++);
+  const cards=[["Jami belgilangan dars",rows.length,"📚"],["Keldi",counts.present,"✅"],["Kelmagan",counts.absent,"❌"],["Kechikdi",counts.late,"⏰"]];
+  cards.forEach(([label,value,emoji])=>{const card=document.createElement("div");card.className="report-card";const strong=document.createElement("strong");strong.textContent=emoji+" "+value;const small=document.createElement("span");small.textContent=label;card.append(strong,small);summary.append(card);});
+  if(!rows.length){const empty=document.createElement("p");empty.className="small";empty.textContent="Hozircha davomat belgilari kiritilmagan.";list.append(empty);}
+  normalized.forEach(r=>{
+    const row=document.createElement("div");row.className="student-row";
+    const details=document.createElement("div");details.style.flex="1";
+    const date=document.createElement("strong");const parsed=new Date(r.attendance_date+"T00:00:00");date.textContent=Number.isNaN(parsed.getTime())?String(r.attendance_date||"Sana ko‘rsatilmagan"):parsed.toLocaleDateString("uz-UZ",{day:"numeric",month:"long",year:"numeric"});
+    const note=document.createElement("div");note.className="small";note.textContent=r.note||"";
+    details.append(date,note);
+    const badge=document.createElement("span");badge.className="status-badge";badge.textContent=r.state==="present"?"Keldi":r.state==="absent"?"Kelmagan":r.state==="late"?"Kechikdi":"Belgilanmagan";
+    row.append(details,badge);list.append(row);
+  });
+  status.textContent=rows.length?"Davomat tarixi yangilandi.":"Davomat hali o‘qituvchi tomonidan belgilanmagan.";
 }
 async function loadStudentSchedule(){
   const root=byId("studentScheduleContent"),status=byId("studentScheduleStatus");
