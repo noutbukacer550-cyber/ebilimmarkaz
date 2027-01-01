@@ -1087,7 +1087,8 @@ byId("saveGroupButton").addEventListener("click",async()=>{
       const {count,error:countError}=await supabaseClient.from("study_groups")
         .select("id",{count:"exact",head:true}).eq("center_id",centerId);
       if(countError) throw new Error("Guruhlar sonini tekshirishda xato: "+countError.message);
-      const limits=await getPlatformLimits();\n      if((count||0)>=limits.max_groups_per_center) throw new Error("Markazingizda belgilangan limit ("+limits.max_groups_per_center+" ta) to‘lgan. Yangi guruh ochib bo‘lmaydi.");
+      const limits=await getPlatformLimits();
+      if((count||0)>=limits.max_groups_per_center) throw new Error("Markazingizda belgilangan limit ("+limits.max_groups_per_center+" ta) to‘lgan. Yangi guruh ochib bo‘lmaydi.");
       result=await supabaseClient.from("study_groups").insert({...payload,center_id:centerId});
     }
     if(result.error) throw new Error("Guruhni saqlashda xato: "+result.error.message);
