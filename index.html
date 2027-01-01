@@ -862,7 +862,7 @@ byId("teacherHome").addEventListener("click",e=>{
 });
 
 // O‘QITUVCHI GURUHLARI
-let currentTeacherCenterId = null, editingGroupId = null, currentGroup = null, currentGroupStudents = [], editingStudentId = null, currentTeacherId = null;
+let currentTeacherCenterId = null, editingGroupId = null, currentGroup = null, currentGroupStudents = [], editingStudentId = null, currentTeacherId = null, currentGroupOpenMode = "students";
 
 function groupMessage(message,error=false){
   byId("groupMessage").textContent=message;
@@ -924,8 +924,8 @@ async function loadTeacherGroups(openTab="students"){
       meta.textContent="Fan: "+(group.course_name||"—")+" | Kunlar: "+days+" | Vaqt: "+time;
       const actions=document.createElement("div");actions.className="group-actions";
       const open=document.createElement("button");open.type="button";open.textContent="Guruhni ochish";open.className="action-btn";open.textContent=openTab==="attendance"?"Davomatni ochish":openTab==="grades"?"Baholarni ochish":"Guruhni ochish";open.addEventListener("click",()=>openGroup(group,openTab));
-      const edit=document.createElement("button");edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn secondary";edit.addEventListener("click",()=>editGroup(group));
-      actions.append(open,edit);card.append(title,meta,actions);list.append(card);
+      if(!workMode){const edit=document.createElement("button");edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn secondary";edit.addEventListener("click",()=>editGroup(group));actions.append(edit);}
+      actions.prepend(open);card.append(title,meta,actions);list.append(card);
     });
   }
   groupMessage("Jami guruhlar: "+groups.length+" / 7");
@@ -1149,14 +1149,24 @@ byId("saveStudentButton").addEventListener("click",async()=>{
   }catch(e){studentMessage("Saqlashda xato: "+e.message,true);}
   finally{button.disabled=false;button.textContent=editingStudentId?"O‘zgarishlarni saqlash":"O‘quvchini saqlash";}
 });
-async function openGroup(group,initialTab="students"){
-  currentGroup=group;byId("groupDetail").classList.remove("hidden");
-  byId("groupDetailTitle").textContent=group.name;
+async function openGroup(group,initialTab=null){
+  currentGroup=group;currentGroupOpenMode=initialTab||"students";
+  const workMode=currentGroupOpenMode==="attendance"||currentGroupOpenMode==="grades";
+  byId("groupsList").classList.toggle("hidden",workMode);
+  byId("groupDetail").classList.remove("hidden");
+  byId("groupDetail").querySelector(".toolbar").classList.toggle("hidden",workMode);
+  byId("groupDetailTitle").textContent=workMode?(currentGroupOpenMode==="attendance"?"📅 Davomat — "+group.name:"📊 Baholar — "+group.name):group.name;
+  byId("groupDetailMeta").classList.toggle("hidden",workMode);
   byId("groupDetailMeta").textContent=(group.course_name||"")+" • "+(Array.isArray(group.lesson_days)?group.lesson_days.join(", "):"")+" • "+(group.lesson_time||"");
-  await showGroupTab(initialTab);
+  await showGroupTab(currentGroupOpenMode);
   byId("groupDetail").scrollIntoView({behavior:"smooth",block:"start"});
 }
-byId("closeGroupDetail").addEventListener("click",()=>byId("groupDetail").classList.add("hidden"));
+byId("closeGroupDetail").addEventListener("click",()=>{
+  byId("groupDetail").classList.add("hidden");
+  byId("groupsList").classList.remove("hidden");
+  byId("groupDetail").querySelector(".toolbar").classList.remove("hidden");
+  byId("groupDetailMeta").classList.remove("hidden");
+});
 byId("groupDetail").addEventListener("click",e=>{
   const tab=e.target.closest("[data-group-tab]");if(tab)showGroupTab(tab.dataset.groupTab);
 });
