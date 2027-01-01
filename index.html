@@ -709,7 +709,7 @@ function showDashboard(user,role){
   activeProfileUser=user;
   const profileAllowed=role==="teacher"||role==="student";
   byId("profileBadge").classList.toggle("hidden",!profileAllowed);
-  byId("themeToggle").classList.toggle("hidden",!profileAllowed);
+  byId("themeToggle").classList.remove("hidden");
   applySavedTheme();
   const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim","Materiallarim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
