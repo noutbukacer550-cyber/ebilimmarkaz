@@ -682,7 +682,9 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       byId("materialsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){alert(error.message);}
   }else if(item.textContent.trim()==="Guruhlarim"){
-    byId("teacherHome").classList.add("hidden");
+    ["teacherHome","teacherChatPanel","teacherMessagesPanel","reportPanel","applicationsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","centersPanel","teachersPanel","studentsPanel"].forEach(id=>{
+      const panel=byId(id);if(panel)panel.classList.add("hidden");
+    });
     try{
       await ensureSupabaseClient();
       const {data:userData,error:userError}=await supabaseClient.auth.getUser();
