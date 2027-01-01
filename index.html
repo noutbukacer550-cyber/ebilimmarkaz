@@ -1722,20 +1722,24 @@ async function loadStudentAchievements(){
   if(error)throw error;
   const names=new Map((peers||[]).map(x=>[x.id,x.full_name||"O‘quvchi"]));
   const teacherGallery=byId("studentTeacherGallery");teacherGallery.replaceChildren();
-  const {data:group,error:ge}=await supabaseClient.from("study_groups").select("center_id").eq("id",student.group_id).single();
-  if(ge)throw ge;
-  const {data:center,error:ce}=await supabaseClient.from("centers").select("teacher_id").eq("id",group.center_id).single();
-  if(ce)throw ce;
-  if(center?.teacher_id){
+  try{
+    const {data:group,error:ge}=await supabaseClient.from("study_groups").select("center_id").eq("id",student.group_id).maybeSingle();
+    if(ge)throw new Error("Guruh ma’lumotini olishda xato: "+ge.message);
+    if(!group?.center_id)throw new Error("Guruh ma’lumoti topilmadi yoki ko‘rish ruxsati yo‘q.");
+    const {data:center,error:ce}=await supabaseClient.from("centers").select("teacher_id").eq("id",group.center_id).maybeSingle();
+    if(ce)throw new Error("O‘qituvchi ma’lumotini olishda xato: "+ce.message);
+    if(!center?.teacher_id)throw new Error("Guruh o‘qituvchisi aniqlanmadi.");
     const {data:photos,error:te}=await supabaseClient.from("teacher_achievements").select("id,image_url,description,created_at").eq("teacher_id",center.teacher_id).order("created_at",{ascending:false});
-    if(te)throw te;
+    if(te)throw new Error("O‘qituvchi rasmlarini ko‘rish ruxsati yo‘q: "+te.message);
     if(!photos?.length)teacherGallery.textContent="O‘qituvchingiz hozircha tadbir rasmlarini joylamagan.";
     (photos||[]).forEach(photo=>{
       const card=document.createElement("div");card.className="material-card";
       const img=document.createElement("img");img.src=photo.image_url;img.alt=photo.description;img.loading="lazy";img.style.cssText="width:100%;max-height:280px;object-fit:contain;border-radius:12px";
       const caption=document.createElement("p");caption.textContent=photo.description;card.append(img,caption);teacherGallery.append(card);
     });
-  }else teacherGallery.textContent="Guruh o‘qituvchisi aniqlanmadi.";
+  }catch(galleryError){
+    teacherGallery.textContent="O‘qituvchi rasmlarini ko‘rsatib bo‘lmadi: "+galleryError.message;
+  }
   if(!data?.length)root.textContent="Hozircha guruhingizda yutuqlar yuklanmagan.";
   const grid=document.createElement("div");grid.className="materials-grid";
   data?.forEach(x=>{
