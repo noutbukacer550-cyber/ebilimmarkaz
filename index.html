@@ -434,6 +434,7 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
       <section id="studentMessagesSection" class="report-block"><h3>💬 O‘qituvchi xabarlari</h3><div id="studentMessagesList" class="data-list"></div></section>
       <p id="studentHomeStatus" class="material-status" aria-live="polite"></p>
     </section>
+    <section id="studentSchedulePanel" class="management hidden"><div class="management-header"><h2>🕒 Dars vaqtim</h2></div><div id="studentScheduleContent" class="data-list"></div><p id="studentScheduleStatus" class="material-status" aria-live="polite"></p></section>
     <section id="studentMaterialsPanel" class="management hidden">
       <div class="management-header"><h2>📚 Dars materiallarim</h2></div>
       <p class="small">Bu yerda faqat sizning guruhingizga biriktirilgan o‘yin va hujjatlar ko‘rinadi.</p>
@@ -726,7 +727,7 @@ function showDashboard(user,role){
   byId("profileBadge").classList.toggle("hidden",!profileAllowed);
   byId("themeToggle").classList.remove("hidden");
   applySavedTheme();
-  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim","Materiallarim"];
+  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"]:["Asosiy","Mening natijalarim","Davomatim","Dars vaqtim","Materiallarim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
   if(grid.firstElementChild)grid.firstElementChild.classList.add("active");
@@ -762,7 +763,7 @@ async function requireOwner(){
 byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
   document.querySelectorAll(".dashboard-item").forEach(x=>x.classList.toggle("active",x===item));
-  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
+  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
   if(item.textContent.trim()==="Asosiy"){
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     if(supabaseClient){
@@ -839,6 +840,11 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       await loadGroupOptions();
       byId("studentsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){studentMessage(error.message,true);}
+  }else if(item.textContent.trim()==="Dars vaqtim"){
+    ["teacherHome","centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel","teacherChatPanel","teacherMessagesPanel"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
+    byId("studentSchedulePanel").classList.remove("hidden");
+    try{await loadStudentSchedule();byId("studentSchedulePanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    catch(error){byId("studentScheduleStatus").textContent="Dars vaqtini yuklashda xato: "+error.message;}
   }else if(item.textContent.trim()==="Materiallarim"){
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentHomePanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     byId("studentMaterialsPanel").classList.remove("hidden");
@@ -1625,6 +1631,24 @@ async function loadStudentHome(){
     }
     status.textContent="Ma’lumotlar yangilandi.";
   }catch(e){status.textContent="Yuklashda xato: "+(e.message||"Noma’lum xato");}
+}
+async function loadStudentSchedule(){
+  const root=byId("studentScheduleContent"),status=byId("studentScheduleStatus");
+  root.replaceChildren();status.textContent="Dars vaqti yuklanmoqda...";
+  await ensureSupabaseClient();
+  const {data:auth,error:authError}=await supabaseClient.auth.getUser();
+  if(authError||!auth.user||auth.user.app_metadata?.role!=="student")throw new Error("O‘quvchi sessiyasi topilmadi.");
+  const {data:student,error}=await supabaseClient.from("students").select("group_id").eq("auth_user_id",auth.user.id).single();
+  if(error||!student)throw new Error("O‘quvchi guruhi topilmadi.");
+  const {data:group,error:groupError}=await supabaseClient.from("study_groups").select("name,course_name,lesson_days,lesson_time").eq("id",student.group_id).single();
+  if(groupError||!group)throw new Error("Guruh dars vaqtini olishda xato: "+(groupError?.message||"Guruh topilmadi."));
+  const card=document.createElement("div");card.className="group-card";
+  const title=document.createElement("h3");title.textContent=group.name||"Guruh";
+  const course=document.createElement("p");course.className="small";course.textContent=group.course_name||"";
+  const days=document.createElement("p");days.textContent="📅 Dars kunlari: "+(Array.isArray(group.lesson_days)&&group.lesson_days.length?group.lesson_days.join(", "):"Hozircha belgilanmagan");
+  const time=document.createElement("p");time.textContent="🕒 Dars vaqti: "+(group.lesson_time||"Hozircha belgilanmagan");
+  card.append(title,course,days,time);root.append(card);
+  status.textContent="Ma’lumotlar o‘qituvchi guruh sozlamalaridan olindi.";
 }
 async function loadStudentMaterials(){
   await ensureSupabaseClient();
