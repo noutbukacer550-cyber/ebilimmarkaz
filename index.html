@@ -436,7 +436,8 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
     </section>
     <section id="studentSchedulePanel" class="management hidden"><div class="management-header"><h2>🕒 Dars vaqtim</h2></div><div id="studentScheduleContent" class="data-list"></div><p id="studentScheduleStatus" class="material-status" aria-live="polite"></p></section>
     <section id="studentAttendancePanel" class="management hidden"><div class="management-header"><h2>📅 Davomatim</h2></div><p class="small">Darslarga qatnashish tarixingiz va umumiy hisoboti.</p><div id="studentAttendanceSummary" class="report-cards"></div><div class="report-block"><h3>Davomat kunlari</h3><div id="studentAttendanceList" class="data-list"></div></div><p id="studentAttendanceStatus" class="material-status" aria-live="polite"></p></section>
-    <section id="studentAchievementsPanel" class="management hidden"><div class="management-header"><h2>🏅 Mening natijalarim</h2></div><div class="material-card"><label for="achievementImage">Yutuq rasmi</label><input id="achievementImage" type="file" accept="image/*"><label for="achievementDescription">Izoh (majburiy)</label><textarea id="achievementDescription" maxlength="500" rows="3" placeholder="Masalan: Matematika fanidan faxriy yorliq oldim"></textarea><button type="button" id="uploadAchievementButton">Rasmni yuklash</button><p id="achievementStatus" class="material-status" aria-live="polite"></p></div><div id="studentAchievementsList" class="data-list"></div></section>
+    <section id="teacherAchievementsPanel" class="management hidden"><div class="management-header"><h2>🏅 Mening natijalarim</h2></div><div class="material-card"><label for="teacherAchievementImage">Yutuq rasmi</label><input id="teacherAchievementImage" type="file" accept="image/*"><label for="teacherAchievementDescription">Izoh (majburiy)</label><textarea id="teacherAchievementDescription" maxlength="500" rows="3" placeholder="Masalan: Ingliz tili bo‘yicha xalqaro sertifikat oldim"></textarea><button type="button" id="uploadTeacherAchievementButton">Rasmni yuklash</button><p id="teacherAchievementStatus" class="material-status" aria-live="polite"></p></div><div id="teacherAchievementsList" class="data-list"></div></section>
+        <section id="studentAchievementsPanel" class="management hidden"><div class="management-header"><h2>🏅 Mening natijalarim</h2></div><div class="material-card"><label for="achievementImage">Yutuq rasmi</label><input id="achievementImage" type="file" accept="image/*"><label for="achievementDescription">Izoh (majburiy)</label><textarea id="achievementDescription" maxlength="500" rows="3" placeholder="Masalan: Matematika fanidan faxriy yorliq oldim"></textarea><button type="button" id="uploadAchievementButton">Rasmni yuklash</button><p id="achievementStatus" class="material-status" aria-live="polite"></p></div><div id="studentAchievementsList" class="data-list"></div></section>
     <section id="studentMaterialsPanel" class="management hidden">
       <div class="management-header"><h2>📚 Dars materiallarim</h2></div>
       <p class="small">Bu yerda faqat sizning guruhingizga biriktirilgan o‘yin va hujjatlar ko‘rinadi.</p>
@@ -730,7 +731,7 @@ function showDashboard(user,role){
   byId("profileBadge").classList.toggle("hidden",!profileAllowed);
   byId("themeToggle").classList.remove("hidden");
   applySavedTheme();
-  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"]:["Asosiy","Mening natijalarim","Davomatim","Dars vaqtim","Materiallarim"];
+  const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Mening natijalarim","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"]:["Asosiy","Mening natijalarim","Davomatim","Dars vaqtim","Materiallarim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
   if(grid.firstElementChild)grid.firstElementChild.classList.add("active");
@@ -766,7 +767,7 @@ async function requireOwner(){
 byId("dashboardGrid").addEventListener("click",async event=>{
   const item=event.target.closest(".dashboard-item");if(!item)return;
   document.querySelectorAll(".dashboard-item").forEach(x=>x.classList.toggle("active",x===item));
-  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
+  ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","teacherChatPanel","groupsPanel","studentsPanel","materialsPanel","teacherAchievementsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel","teacherDebtGate"].forEach(id=>{const panel=byId(id);if(panel)panel.classList.add("hidden");});
   if(item.textContent.trim()==="Asosiy"){
     ["centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentHomePanel","reportPanel"].forEach(id=>byId(id).classList.add("hidden"));
     if(supabaseClient){
@@ -774,6 +775,11 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       if(sessionData?.user?.app_metadata?.role==="student"){byId("studentHomePanel").classList.remove("hidden");await loadStudentHome();}
       else byId("teacherHome").classList.remove("hidden");
     }else byId("teacherHome").classList.remove("hidden");
+  }else if(item.textContent.trim()==="Mening natijalarim" && (await supabaseClient.auth.getUser()).data.user?.app_metadata?.role==="teacher"){
+    ["teacherHome","centersPanel","teachersPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","studentAchievementsPanel","studentAttendancePanel","studentHomePanel","studentSchedulePanel","reportPanel"].forEach(id=>{const p=byId(id);if(p)p.classList.add("hidden");});
+    byId("teacherAchievementsPanel").classList.remove("hidden");
+    try{await loadTeacherAchievements();byId("teacherAchievementsPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+    catch(e){byId("teacherAchievementStatus").textContent="Yuklashda xato: "+e.message;}
   }else if(item.textContent.trim()==="Admindan so‘rash"){
     ["teacherHome","centersPanel","teachersPanel","applicationsPanel","teacherMessagesPanel","groupsPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel","teacherDebtGate"].forEach(id=>byId(id).classList.add("hidden"));
     byId("teacherChatPanel").classList.remove("hidden");try{await loadTeacherChat();}catch(e){byId("teacherChatStatus").textContent="Xabarlarni yuklashda xato: "+e.message;}
@@ -1651,6 +1657,56 @@ async function loadStudentHome(){
     }
     status.textContent="Ma’lumotlar yangilandi.";
   }catch(e){status.textContent="Yuklashda xato: "+(e.message||"Noma’lum xato");}
+}
+async function loadTeacherAchievements(){
+  const root=byId("teacherAchievementsList"),status=byId("teacherAchievementStatus"),button=byId("uploadTeacherAchievementButton");
+  root.replaceChildren();status.textContent="Yutuqlar yuklanmoqda...";
+  await ensureSupabaseClient();
+  const {data:auth,error:ae}=await supabaseClient.auth.getUser();
+  if(ae||!auth.user||auth.user.app_metadata?.role!=="teacher")throw new Error("O‘qituvchi sessiyasi topilmadi.");
+  const {data,error}=await supabaseClient.from("teacher_achievements").select("id,image_url,description,created_at").eq("teacher_id",auth.user.id).order("created_at",{ascending:false});
+  if(error)throw error;
+  if(!data?.length)root.textContent="Hozircha yutuqlaringiz yuklanmagan.";
+  const grid=document.createElement("div");grid.className="materials-grid";
+  (data||[]).forEach(x=>{
+    const card=document.createElement("div");card.className="material-card";
+    const img=document.createElement("img");img.src=x.image_url;img.alt=x.description;img.loading="lazy";img.style.cssText="width:100%;max-height:260px;object-fit:contain;border-radius:12px";
+    const note=document.createElement("p");note.textContent=x.description;
+    const check=document.createElement("input");check.type="checkbox";check.value=x.id;check.className="teacher-achievement-delete-check";check.setAttribute("aria-label","Yutuqni o‘chirish uchun belgilash");
+    card.append(img,note,check);grid.append(card);
+  });root.append(grid);
+  if(data?.length){
+    const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Belgilangan yutuqlarni o‘chirish";
+    del.addEventListener("click",async()=>{
+      const selected=[...root.querySelectorAll(".teacher-achievement-delete-check:checked")].map(x=>x.value);
+      if(!selected.length){alert("Avval o‘chiriladigan yutuqlarni belgilang.");return;}
+      if(!confirm("Tanlangan yutuqlarni o‘chirishni tasdiqlaysizmi?"))return;
+      try{
+        const chosen=(data||[]).filter(x=>selected.includes(x.id));
+        for(const x of chosen){const path=x.image_url.split("/student-achievements/")[1];if(path)await supabaseClient.storage.from("student-achievements").remove([decodeURIComponent(path)]);}
+        const {error:de}=await supabaseClient.from("teacher_achievements").delete().in("id",selected);if(de)throw de;
+        status.textContent="Tanlangan yutuqlar o‘chirildi.";await loadTeacherAchievements();
+      }catch(e){alert("O‘chirish amalga oshmadi: "+e.message);}
+    });root.append(del);
+  }
+  status.textContent="Yutuqlaringiz kartochkalarda ko‘rsatilmoqda.";
+  button.onclick=async()=>{
+    const file=byId("teacherAchievementImage").files?.[0],description=byId("teacherAchievementDescription").value.trim();
+    if(!file){status.textContent="Avval rasm tanlang.";return;}if(!description){status.textContent="Izoh yozish majburiy.";return;}
+    if(!file.type.startsWith("image/")){status.textContent="Faqat rasm fayli yuklash mumkin.";return;}if(file.size>5*1024*1024){status.textContent="Rasm hajmi 5 MB dan oshmasin.";return;}
+    button.disabled=true;status.textContent="Rasm yuklanmoqda...";
+    let path="";
+    try{
+      const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+      path=auth.user.id+"/"+crypto.randomUUID()+"."+ext;
+      const {error:ue}=await supabaseClient.storage.from("student-achievements").upload(path,file,{contentType:file.type,upsert:false});if(ue)throw ue;
+      const {data:pub}=supabaseClient.storage.from("student-achievements").getPublicUrl(path);
+      const {error:ie}=await supabaseClient.from("teacher_achievements").insert({teacher_id:auth.user.id,image_url:pub.publicUrl,description});
+      if(ie){await supabaseClient.storage.from("student-achievements").remove([path]);throw ie;}
+      byId("teacherAchievementImage").value="";byId("teacherAchievementDescription").value="";status.textContent="Yutuq muvaffaqiyatli yuklandi.";await loadTeacherAchievements();
+    }catch(e){status.textContent="Yuklashda xato: "+e.message;}
+    finally{button.disabled=false;}
+  };
 }
 async function loadStudentAchievements(){
   const root=byId("studentAchievementsList"),status=byId("achievementStatus"),button=byId("uploadAchievementButton");
