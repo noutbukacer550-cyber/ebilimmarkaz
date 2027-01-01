@@ -233,12 +233,38 @@ body.login-open::before{content:"";position:fixed;inset:0;background:rgba(12,31,
 #login h2{padding:0 28px;margin-bottom:20px!important}
 @media(max-width:480px){#login{padding:27px 19px 20px!important}}
 
+
+.profile-badge{background:#fff!important;border:1px solid #d5e0dc!important;cursor:pointer;font-weight:600}
+.profile-badge:hover{background:#edf4f1!important}
+.profile-panel{position:fixed;z-index:1200;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,calc(100vw - 26px));max-height:calc(100vh - 30px);overflow:auto;background:#fff;border:1px solid #d5e0dc;border-radius:16px;padding:22px;box-shadow:0 20px 70px #071b1680}
+body:has(.profile-panel:not(.hidden)){overflow:hidden}
+body:has(.profile-panel:not(.hidden))::before{content:"";position:fixed;inset:0;background:#0c1f1a99;z-index:1199}
+.profile-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.profile-panel-head h2{margin:0;font-size:20px}.profile-close{padding:8px 12px}
+.profile-editor{display:grid;grid-template-columns:180px minmax(0,1fr);gap:22px;margin-top:18px}
+.profile-photo-area{text-align:center}.profile-preview,.profile-placeholder{width:132px;height:132px;border-radius:50%;object-fit:cover;margin:0 auto 12px;border:3px solid #dce9e2}.profile-placeholder{display:grid;place-items:center;background:#edf4f1;font-size:48px;color:#71847d}
+.profile-photo-area label,.profile-fields label{display:block;text-align:left;font-weight:650;font-size:13px;margin:12px 0 5px;color:#425b52}
+.profile-photo-area input{font-size:12px;padding:8px}.profile-fields input,.profile-fields textarea{width:100%;padding:11px;margin:0 0 8px;font:inherit}.profile-fields textarea{resize:vertical}
+.teacher-avatar,.teacher-avatar-fallback{width:42px;height:42px;border-radius:50%;object-fit:cover;display:inline-grid;place-items:center}
+.teacher-avatar-fallback{background:#e8f2ee;color:#14624f;font-weight:700;font-size:18px}
+body.dark-mode{background:#111a18!important;color:#e5eee9!important}
+body.dark-mode header.site-header,body.dark-mode .dashboard-grid,body.dark-mode .teacher-home,body.dark-mode .management,body.dark-mode .welcome,body.dark-mode .login,body.dark-mode .card,body.dark-mode .home-row,body.dark-mode .group-detail,body.dark-mode .group-card,body.dark-mode .material-card,body.dark-mode .report-card,body.dark-mode .profile-panel{background:#1c2925!important;color:#e5eee9!important;border-color:#354940!important}
+body.dark-mode h2,body.dark-mode h3,body.dark-mode .home-row-text strong,body.dark-mode .management h2,body.dark-mode .home-section-title h2{color:#d9eee4!important}
+body.dark-mode p,body.dark-mode .small,body.dark-mode label,body.dark-mode .home-row-text small{color:#b4c7bd}
+body.dark-mode input,body.dark-mode select,body.dark-mode textarea{background:#14201c!important;color:#e5eee9!important;border-color:#496056!important}
+body.dark-mode th{background:#263a32!important;color:#d9eee4!important}
+body.dark-mode td{border-color:#354940!important;color:#e5eee9}
+body.dark-mode .form-panel,body.dark-mode .notice,body.dark-mode .profile-placeholder{background:#263a32!important;color:#d9eee4!important;border-color:#496056!important}
+body.dark-mode .dashboard-item{color:#d9eee4}
+body.dark-mode .dashboard-item.active{background:#dcebe4!important;color:#17312b!important}
+body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!important;color:#e5eee9!important;border-color:#496056!important}
+@media(max-width:560px){.profile-editor{grid-template-columns:1fr}.profile-photo-area{max-width:240px;margin:auto;width:100%}.profile-panel{padding:16px}}
+
 </style>
 </head>
 <body>
 <header class="site-header">
   <div class="brand"><img class="brand-logo" src="logo.svg" alt="eBilimMarkaz — To‘garaklar va bilim markazi"></div>
-  <div class="header-actions"><button type="button" id="openApplicationButton" class="logout-top">Ariza yuborish</button><span id="profileBadge" class="profile-badge">👤 Profil</span><button type="button" id="logoutButton" class="logout-top hidden">Chiqish ↗</button></div>
+  <div class="header-actions"><button type="button" id="openApplicationButton" class="logout-top">Ariza yuborish</button><button type="button" id="themeToggle" class="logout-top hidden" aria-label="Rang rejimini almashtirish" title="Tungi/kunduzgi rejim">🌙</button><button type="button" id="profileBadge" class="profile-badge hidden" title="Profilni ochish">👤 Profil</button><button type="button" id="logoutButton" class="logout-top hidden">Chiqish ↗</button></div>
 </header>
 <main>
   <section class="welcome landing-hero" id="welcome">
@@ -313,6 +339,13 @@ body.login-open::before{content:"";position:fixed;inset:0;background:rgba(12,31,
   <section class="dashboard" id="dashboard">
     <h2 id="dashboardTitle">Kabinet</h2>
     <p id="dashboardWelcome"></p>
+    <section id="profilePanel" class="profile-panel hidden" role="dialog" aria-modal="true" aria-labelledby="profileHeading">
+      <div class="profile-panel-head"><h2 id="profileHeading">👤 Shaxsiy profil</h2><button type="button" id="closeProfileButton" class="secondary profile-close">✕</button></div>
+      <div class="profile-editor">
+        <div class="profile-photo-area"><img id="profilePreview" alt="Profil rasmi" src="" class="profile-preview hidden"><div id="profilePhotoPlaceholder" class="profile-placeholder">👤</div><label for="profilePhoto">Profil rasmi (ixtiyoriy)</label><input id="profilePhoto" type="file" accept="image/*"><button type="button" id="removeProfilePhoto" class="secondary action-btn">Rasmni olib tashlash</button></div>
+        <div class="profile-fields"><label for="profileBirthDate">Tug‘ilgan sana (ixtiyoriy)</label><input id="profileBirthDate" type="date"><label for="profileInterests">Qiziqishlar</label><input id="profileInterests" maxlength="500" placeholder="Masalan: kitob, sport, matematika"><label for="profileAbout">O‘zim haqimda</label><textarea id="profileAbout" rows="4" maxlength="1500" placeholder="O‘zingiz haqingizda qisqacha..."></textarea><p id="profileStatus" class="small" aria-live="polite"></p><button type="button" id="saveProfileButton">Profilni saqlash</button></div>
+      </div>
+    </section>
     <nav class="dashboard-grid" id="dashboardGrid" aria-label="Kabinet bo‘limlari"></nav>
     <section id="teacherHome" class="teacher-home hidden">
       <div class="home-section-title"><div><h2>Asosiy menyu</h2><p>Guruhlar va o‘quvchilar boshqaruvi</p></div></div>
@@ -355,8 +388,8 @@ body.login-open::before{content:"";position:fixed;inset:0;background:rgba(12,31,
         <button type="button" id="deleteTeacherButton" class="danger hidden">O‘qituvchini o‘chirish</button>
         <button type="button" id="cancelTeacherButton" class="secondary">Bekor qilish</button>
       </div>
-      <div class="table-wrap"><table><thead><tr><th>F.I.Sh.</th><th>Login</th><th>O‘quv markazi</th><th>Tarif</th><th>Oylik narx</th><th>Qarzdorlik</th><th>Holati</th><th>Amallar</th></tr></thead>
-      <tbody id="teachersTable"><tr><td colspan="8">Ma’lumotlar yuklanmoqda...</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>Rasm</th><th>F.I.Sh.</th><th>Login</th><th>O‘quv markazi</th><th>Tarif</th><th>Oylik narx</th><th>Qarzdorlik</th><th>Holati</th><th>Amallar</th></tr></thead>
+      <tbody id="teachersTable"><tr><td colspan="9">Ma’lumotlar yuklanmoqda...</td></tr></tbody></table></div>
       <p id="teacherMessage" aria-live="polite"></p>
       <p class="small">Parollar xavfsizlik sababli jadvalda ko‘rsatilmaydi. Tahrirlash oynasida F.I.Sh., login, markaz, tarif va hisob holatini o‘zgartirishingiz mumkin. Parolni almashtirish alohida funksiya orqali bajariladi.</p>
     </section>
@@ -545,6 +578,70 @@ async function ensureSupabaseClient(){
   return supabaseClient;
 }
 
+
+function applySavedTheme(){
+  const dark=localStorage.getItem("ebilimmarkaz-theme")==="dark";
+  document.body.classList.toggle("dark-mode",dark);
+  const btn=byId("themeToggle");if(btn)btn.textContent=dark?"☀️":"🌙";
+}
+byId("themeToggle").addEventListener("click",()=>{
+  const dark=!document.body.classList.contains("dark-mode");
+  document.body.classList.toggle("dark-mode",dark);
+  localStorage.setItem("ebilimmarkaz-theme",dark?"dark":"light");
+  byId("themeToggle").textContent=dark?"☀️":"🌙";
+});
+function showProfilePhoto(url){
+  const img=byId("profilePreview"),placeholder=byId("profilePhotoPlaceholder");
+  if(url){img.src=url;img.classList.remove("hidden");placeholder.classList.add("hidden");}
+  else{img.removeAttribute("src");img.classList.add("hidden");placeholder.classList.remove("hidden");}
+}
+async function openProfile(){
+  try{
+    await ensureSupabaseClient();
+    const {data,error}=await supabaseClient.auth.getUser();if(error||!data.user)throw new Error("Sessiya topilmadi.");
+    activeProfileUser=data.user;
+    byId("profileStatus").textContent="Profil yuklanmoqda...";
+    byId("profilePanel").classList.remove("hidden");
+    const q=await supabaseClient.from("user_profiles").select("birth_date,interests,about,avatar_url").eq("user_id",data.user.id).maybeSingle();
+    if(q.error)throw q.error;
+    activeProfileData=q.data||{};
+    byId("profileBirthDate").value=activeProfileData.birth_date||"";
+    byId("profileInterests").value=activeProfileData.interests||"";
+    byId("profileAbout").value=activeProfileData.about||"";
+    byId("profilePhoto").value="";
+    showProfilePhoto(activeProfileData.avatar_url||"");
+    byId("profileStatus").textContent="Barcha maydonlar ixtiyoriy. Ma’lumotlaringizni istalgan vaqtda o‘zgartirishingiz mumkin.";
+  }catch(e){byId("profileStatus").textContent="Profilni ochishda xato: "+e.message;}
+}
+byId("profileBadge").addEventListener("click",openProfile);
+byId("closeProfileButton").addEventListener("click",()=>byId("profilePanel").classList.add("hidden"));
+byId("profilePhoto").addEventListener("change",()=>{
+  const f=byId("profilePhoto").files[0];if(!f)return;
+  if(!f.type.startsWith("image/")){byId("profileStatus").textContent="Faqat rasm faylini tanlang.";byId("profilePhoto").value="";return;}
+  if(f.size>3*1024*1024){byId("profileStatus").textContent="Rasm hajmi 3 MB dan oshmasin.";byId("profilePhoto").value="";return;}
+  showProfilePhoto(URL.createObjectURL(f));
+});
+byId("removeProfilePhoto").addEventListener("click",()=>{byId("profilePhoto").value="";activeProfileData={...(activeProfileData||{}),avatar_url:null};showProfilePhoto("");});
+byId("saveProfileButton").addEventListener("click",async()=>{
+  const btn=byId("saveProfileButton"),status=byId("profileStatus");btn.disabled=true;btn.textContent="Saqlanmoqda...";
+  try{
+    const {data,error}=await supabaseClient.auth.getUser();if(error||!data.user)throw new Error("Sessiya topilmadi.");
+    const user=data.user;let avatar_url=activeProfileData?.avatar_url||null;const file=byId("profilePhoto").files[0];
+    if(file){
+      const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+      const path=user.id+"/"+Date.now()+"."+ext;
+      const upload=await supabaseClient.storage.from("profile-photos").upload(path,file,{contentType:file.type,upsert:true});
+      if(upload.error)throw upload.error;
+      avatar_url=supabaseClient.storage.from("profile-photos").getPublicUrl(path).data.publicUrl;
+    }
+    const payload={user_id:user.id,birth_date:byId("profileBirthDate").value||null,interests:byId("profileInterests").value.trim()||null,about:byId("profileAbout").value.trim()||null,avatar_url,updated_at:new Date().toISOString()};
+    const saved=await supabaseClient.from("user_profiles").upsert(payload,{onConflict:"user_id"});if(saved.error)throw saved.error;
+    activeProfileData=payload;byId("profilePhoto").value="";showProfilePhoto(avatar_url);
+    status.textContent="Profil muvaffaqiyatli saqlandi.";
+  }catch(e){status.textContent="Saqlashda xato: "+e.message;}
+  finally{btn.disabled=false;btn.textContent="Profilni saqlash";}
+});
+
 function showLogin(){byId("login").style.display="block";document.body.classList.add("login-open");byId("message").textContent="";setTimeout(()=>byId("email").focus(),80);}
 function closeLogin(){byId("login").style.display="none";document.body.classList.remove("login-open");}
 function setMessage(message,isError=true){byId("message").textContent=message;byId("message").style.color=isError?"#b45309":"#15803d";}
@@ -608,7 +705,12 @@ function showDashboard(user,role){
   const titles={owner_admin:"Platforma egasi — Admin kabineti",teacher:"O‘qituvchi kabineti",student:"O‘quvchi kabineti"};
   byId("dashboardTitle").textContent=titles[role]||"Kabinet";
   byId("dashboardWelcome").textContent="Tizimga muvaffaqiyatli kirdingiz: "+(user.email||"");
-  byId("profileBadge").textContent="👤 "+(user.email||"Profil");
+  byId("profileBadge").textContent="👤 Profil";
+  activeProfileUser=user;
+  const profileAllowed=role==="teacher"||role==="student";
+  byId("profileBadge").classList.toggle("hidden",!profileAllowed);
+  byId("themeToggle").classList.toggle("hidden",!profileAllowed);
+  applySavedTheme();
   const items=role==="owner_admin"?["O‘quv markazlari","O‘qituvchilar","Qarzdorlik va xabarlar","Kirish uchun arizalar","Dars materiallari","Tariflar","Hisobotlar","Sozlamalar"]:role==="teacher"?["Asosiy","Guruhlarim","O‘quvchilar","Davomat","Baholar","Hisobot","Admindan so‘rash"]:["Asosiy","Mening natijalarim","Davomatim","Dars jadvalim","Materiallarim"];
   const grid=byId("dashboardGrid");grid.replaceChildren();
   items.forEach(item=>{const div=document.createElement("div");div.className="dashboard-item";div.textContent=item;div.setAttribute("role","button");div.tabIndex=0;grid.appendChild(div);});
@@ -620,6 +722,7 @@ function showDashboard(user,role){
 }
 async function logout(){
   if(supabaseClient)await supabaseClient.auth.signOut();
+  activeProfileUser=null;activeProfileData=null;byId("profileBadge").classList.add("hidden");byId("themeToggle").classList.add("hidden");byId("profilePanel").classList.add("hidden");
   byId("logoutButton").classList.add("hidden");
   byId("dashboard").style.display="none";byId("welcome").classList.remove("hidden");byId("publicInfo").classList.remove("hidden");byId("publicCards").classList.remove("hidden");byId("openApplicationButton").classList.remove("hidden");byId("applicationPanel").style.display="none";
   byId("email").value="";byId("password").value="";closeLogin();
@@ -632,7 +735,7 @@ async function checkExistingSession(){
   }catch(error){console.error("Sessiyani tekshirishda xatolik:",error);}
 }
 
-let editingCenterId=null,editingTeacherId=null,currentAdminUser=null;
+let editingCenterId=null,editingTeacherId=null,currentAdminUser=null,activeProfileUser=null,activeProfileData=null;
 async function requireOwner(){
   await ensureSupabaseClient();
   const {data,error}=await supabaseClient.auth.getUser();
@@ -1612,11 +1715,15 @@ async function loadTeachersList(){
     .select("id,full_name,username,center_id,is_active,is_free,monthly_price,usage_start_date")
     .eq("role","teacher").order("created_at",{ascending:false});
   if(error){teacherMessage("O‘qituvchilarni yuklashda xato: "+error.message,true);return;}
-  if(!data?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent="Hozircha o‘qituvchilar mavjud emas.";tr.append(td);table.append(tr);teacherMessage("");return;}
+  if(!data?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.textContent="Hozircha o‘qituvchilar mavjud emas.";tr.append(td);table.append(tr);teacherMessage("");return;}
+  const teacherIds=data.map(t=>t.id);let profileMap={};
+  if(teacherIds.length){const pq=await supabaseClient.from("user_profiles").select("user_id,avatar_url,birth_date,interests,about").in("user_id",teacherIds);if(!pq.error)(pq.data||[]).forEach(p=>profileMap[p.user_id]=p);}
   const centerIds=[...new Set(data.map(t=>t.center_id).filter(Boolean))];let centerMap={};
   if(centerIds.length){const {data:centers,error:ce}=await supabaseClient.from("centers").select("id,name").in("id",centerIds);if(!ce)(centers||[]).forEach(c=>centerMap[c.id]=c.name);}
   for (const t of data) {
     const tr=document.createElement("tr");
+    const avatarCell=document.createElement("td");const avatar=profileMap[t.id]?.avatar_url;
+    if(avatar){const img=document.createElement("img");img.src=avatar;img.alt="Profil rasmi";img.className="teacher-avatar";avatarCell.append(img);}else{const fallback=document.createElement("span");fallback.className="teacher-avatar-fallback";fallback.textContent=(t.full_name||"O").trim().charAt(0).toUpperCase();avatarCell.append(fallback);}tr.append(avatarCell);
     const {data:debts,error:debtError}=await supabaseClient.from("teacher_debts").select("amount,status").eq("teacher_id",t.id).eq("status","pending");
     const debtTotal=(debts||[]).reduce((sum,d)=>sum+Number(d.amount||0),0);
     const values=[t.full_name||"—",t.username||"—",t.center_id?(centerMap[t.center_id]||"Biriktirilgan"):"Markazsiz",t.is_free?"Bepul":"Pullik",t.is_free?"0":String(t.monthly_price??0)];
