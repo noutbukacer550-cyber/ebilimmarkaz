@@ -436,8 +436,8 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
     </section>
     <section id="studentSchedulePanel" class="management hidden"><div class="management-header"><h2>🕒 Dars vaqtim</h2></div><div id="studentScheduleContent" class="data-list"></div><p id="studentScheduleStatus" class="material-status" aria-live="polite"></p></section>
     <section id="studentAttendancePanel" class="management hidden"><div class="management-header"><h2>📅 Davomatim</h2></div><p class="small">Darslarga qatnashish tarixingiz va umumiy hisoboti.</p><div id="studentAttendanceSummary" class="report-cards"></div><div class="report-block"><h3>Davomat kunlari</h3><div id="studentAttendanceList" class="data-list"></div></div><p id="studentAttendanceStatus" class="material-status" aria-live="polite"></p></section>
-    <section id="teacherAchievementsPanel" class="management hidden"><div class="management-header"><h2>🏅 Mening natijalarim</h2></div><div class="material-card"><label for="teacherAchievementImage">Yutuq rasmi</label><input id="teacherAchievementImage" type="file" accept="image/*"><label for="teacherAchievementDescription">Izoh (majburiy)</label><textarea id="teacherAchievementDescription" maxlength="500" rows="3" placeholder="Masalan: Ingliz tili bo‘yicha xalqaro sertifikat oldim"></textarea><button type="button" id="uploadTeacherAchievementButton">Rasmni yuklash</button><p id="teacherAchievementStatus" class="material-status" aria-live="polite"></p></div><div id="teacherAchievementsList" class="data-list"></div></section>
-        <section id="studentAchievementsPanel" class="management hidden"><div class="management-header"><h2>🏅 Mening natijalarim</h2></div><div class="material-card"><label for="achievementImage">Yutuq rasmi</label><input id="achievementImage" type="file" accept="image/*"><label for="achievementDescription">Izoh (majburiy)</label><textarea id="achievementDescription" maxlength="500" rows="3" placeholder="Masalan: Matematika fanidan faxriy yorliq oldim"></textarea><button type="button" id="uploadAchievementButton">Rasmni yuklash</button><p id="achievementStatus" class="material-status" aria-live="polite"></p></div><div id="studentAchievementsList" class="data-list"></div></section>
+    <section id="teacherAchievementsPanel" class="management hidden"><div class="management-header"><h2>📸 Bellashuv va tadbir rasmlarim</h2></div><p class="small">Bellashuvlar, musobaqalar, sayohatlar va boshqa tadbirlarda tushgan rasmlaringizni joylang. O‘quvchilaringiz ham ularni ko‘ra oladi.</p><div class="material-card"><label for="teacherAchievementImage">Rasm tanlang</label><input id="teacherAchievementImage" type="file" accept="image/*"><label for="teacherAchievementDescription">Izoh (majburiy)</label><textarea id="teacherAchievementDescription" maxlength="500" rows="3" placeholder="Masalan: 2026-yilgi matematika bellashuvida jamoamiz bilan"></textarea><button type="button" id="uploadTeacherAchievementButton">Rasmni yuklash</button><p id="teacherAchievementStatus" class="material-status" aria-live="polite"></p></div><div id="teacherAchievementsList" class="data-list"></div></section>
+        <section id="studentAchievementsPanel" class="management hidden"><div class="management-header"><h2>🏅 Mening natijalarim</h2></div><div class="material-card"><label for="achievementImage">Yutuq rasmi</label><input id="achievementImage" type="file" accept="image/*"><label for="achievementDescription">Izoh (majburiy)</label><textarea id="achievementDescription" maxlength="500" rows="3" placeholder="Masalan: Matematika fanidan faxriy yorliq oldim"></textarea><button type="button" id="uploadAchievementButton">Rasmni yuklash</button><p id="achievementStatus" class="material-status" aria-live="polite"></p></div><div id="studentAchievementsList" class="data-list"></div><div class="report-block"><h3>📸 O‘qituvchimning bellashuv va tadbir rasmlari</h3><div id="studentTeacherGallery" class="data-list"></div></div></section>
     <section id="studentMaterialsPanel" class="management hidden">
       <div class="management-header"><h2>📚 Dars materiallarim</h2></div>
       <p class="small">Bu yerda faqat sizning guruhingizga biriktirilgan o‘yin va hujjatlar ko‘rinadi.</p>
@@ -1666,7 +1666,7 @@ async function loadTeacherAchievements(){
   if(ae||!auth.user||auth.user.app_metadata?.role!=="teacher")throw new Error("O‘qituvchi sessiyasi topilmadi.");
   const {data,error}=await supabaseClient.from("teacher_achievements").select("id,image_url,description,created_at").eq("teacher_id",auth.user.id).order("created_at",{ascending:false});
   if(error)throw error;
-  if(!data?.length)root.textContent="Hozircha yutuqlaringiz yuklanmagan.";
+  if(!data?.length)root.textContent="Hozircha bellashuv yoki tadbir rasmlari yuklanmagan.";
   const grid=document.createElement("div");grid.className="materials-grid";
   (data||[]).forEach(x=>{
     const card=document.createElement("div");card.className="material-card";
@@ -1676,7 +1676,7 @@ async function loadTeacherAchievements(){
     card.append(img,note,check);grid.append(card);
   });root.append(grid);
   if(data?.length){
-    const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Belgilangan yutuqlarni o‘chirish";
+    const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Belgilangan rasmlarni o‘chirish";
     del.addEventListener("click",async()=>{
       const selected=[...root.querySelectorAll(".teacher-achievement-delete-check:checked")].map(x=>x.value);
       if(!selected.length){alert("Avval o‘chiriladigan yutuqlarni belgilang.");return;}
@@ -1689,7 +1689,7 @@ async function loadTeacherAchievements(){
       }catch(e){alert("O‘chirish amalga oshmadi: "+e.message);}
     });root.append(del);
   }
-  status.textContent="Yutuqlaringiz kartochkalarda ko‘rsatilmoqda.";
+  status.textContent="Bellashuv va tadbir rasmlaringiz kartochkalarda ko‘rsatilmoqda.";
   button.onclick=async()=>{
     const file=byId("teacherAchievementImage").files?.[0],description=byId("teacherAchievementDescription").value.trim();
     if(!file){status.textContent="Avval rasm tanlang.";return;}if(!description){status.textContent="Izoh yozish majburiy.";return;}
@@ -1703,7 +1703,7 @@ async function loadTeacherAchievements(){
       const {data:pub}=supabaseClient.storage.from("student-achievements").getPublicUrl(path);
       const {error:ie}=await supabaseClient.from("teacher_achievements").insert({teacher_id:auth.user.id,image_url:pub.publicUrl,description});
       if(ie){await supabaseClient.storage.from("student-achievements").remove([path]);throw ie;}
-      byId("teacherAchievementImage").value="";byId("teacherAchievementDescription").value="";status.textContent="Yutuq muvaffaqiyatli yuklandi.";await loadTeacherAchievements();
+      byId("teacherAchievementImage").value="";byId("teacherAchievementDescription").value="";status.textContent="Rasm muvaffaqiyatli yuklandi.";await loadTeacherAchievements();
     }catch(e){status.textContent="Yuklashda xato: "+e.message;}
     finally{button.disabled=false;}
   };
@@ -1721,6 +1721,21 @@ async function loadStudentAchievements(){
   const {data,error}=await supabaseClient.from("student_achievements").select("id,student_id,image_url,description,created_at").in("student_id",ids).order("created_at",{ascending:false});
   if(error)throw error;
   const names=new Map((peers||[]).map(x=>[x.id,x.full_name||"O‘quvchi"]));
+  const teacherGallery=byId("studentTeacherGallery");teacherGallery.replaceChildren();
+  const {data:group,error:ge}=await supabaseClient.from("study_groups").select("center_id").eq("id",student.group_id).single();
+  if(ge)throw ge;
+  const {data:center,error:ce}=await supabaseClient.from("centers").select("teacher_id").eq("id",group.center_id).single();
+  if(ce)throw ce;
+  if(center?.teacher_id){
+    const {data:photos,error:te}=await supabaseClient.from("teacher_achievements").select("id,image_url,description,created_at").eq("teacher_id",center.teacher_id).order("created_at",{ascending:false});
+    if(te)throw te;
+    if(!photos?.length)teacherGallery.textContent="O‘qituvchingiz hozircha tadbir rasmlarini joylamagan.";
+    (photos||[]).forEach(photo=>{
+      const card=document.createElement("div");card.className="material-card";
+      const img=document.createElement("img");img.src=photo.image_url;img.alt=photo.description;img.loading="lazy";img.style.cssText="width:100%;max-height:280px;object-fit:contain;border-radius:12px";
+      const caption=document.createElement("p");caption.textContent=photo.description;card.append(img,caption);teacherGallery.append(card);
+    });
+  }else teacherGallery.textContent="Guruh o‘qituvchisi aniqlanmadi.";
   if(!data?.length)root.textContent="Hozircha guruhingizda yutuqlar yuklanmagan.";
   const grid=document.createElement("div");grid.className="materials-grid";
   data?.forEach(x=>{
