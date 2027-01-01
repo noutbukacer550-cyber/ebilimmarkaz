@@ -603,7 +603,7 @@ async function login(){
 }
 
 function showDashboard(user,role){
-  byId("welcome").classList.add("hidden");byId("publicInfo").classList.add("hidden");byId("publicCards").classList.add("hidden");byId("login").style.display="none";byId("applicationPanel").style.display="none";byId("openApplicationButton").classList.add("hidden");byId("dashboard").style.display="block";
+  byId("welcome").classList.add("hidden");byId("publicInfo").classList.add("hidden");byId("publicCards").classList.add("hidden");closeLogin();byId("applicationPanel").style.display="none";byId("openApplicationButton").classList.add("hidden");byId("dashboard").style.display="block";
   byId("logoutButton").classList.remove("hidden");
   const titles={owner_admin:"Platforma egasi — Admin kabineti",teacher:"O‘qituvchi kabineti",student:"O‘quvchi kabineti"};
   byId("dashboardTitle").textContent=titles[role]||"Kabinet";
