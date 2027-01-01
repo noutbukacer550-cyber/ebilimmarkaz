@@ -474,6 +474,7 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
         <button type="button" id="addGroupButton">+ Yangi guruh</button>
       </div>
       <div class="notice" id="groupLimitNotice">Guruhlar soni administrator belgilagan limit asosida cheklanadi. Guruhni faqat unga biriktirilgan o‘qituvchi boshqaradi.</div>
+      <p id="groupCountStatus" class="small" aria-live="polite">Guruhlar soni tekshirilmoqda...</p>
       <div id="groupForm" class="form-panel hidden">
         <h3>Yangi guruh yaratish</h3>
         <label for="groupName">Guruh nomi</label>
@@ -1023,7 +1024,10 @@ async function loadTeacherGroups(openTab="students"){
     .eq("center_id",centerId).order("created_at",{ascending:false});
   if(error) throw new Error("Guruhlarni yuklashda xato: "+error.message);
   const groups=data||[];
-  const limits=await getPlatformLimits();
+  let limits;
+  try{limits=await getPlatformLimits();}
+  catch(limitError){byId("groupCountStatus").textContent=limitError.message;throw limitError;}
+  byId("groupCountStatus").textContent="Jami guruhlar: "+groups.length+" / "+limits.max_groups_per_center;
   const groupNotice=byId("groupLimitNotice");
   if(groupNotice)groupNotice.textContent="Har bir o‘quv markazida ko‘pi bilan "+limits.max_groups_per_center+" ta guruh ochish mumkin. Guruhni faqat unga biriktirilgan o‘qituvchi boshqaradi.";
   if(!groups.length){
