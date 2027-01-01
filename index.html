@@ -1023,6 +1023,9 @@ async function loadTeacherGroups(openTab="students"){
     .eq("center_id",centerId).order("created_at",{ascending:false});
   if(error) throw new Error("Guruhlarni yuklashda xato: "+error.message);
   const groups=data||[];
+  const limits=await getPlatformLimits();
+  const groupNotice=byId("groupsPanel").querySelector(".notice");
+  if(groupNotice)groupNotice.textContent="Har bir o‘quv markazida ko‘pi bilan "+limits.max_groups_per_center+" ta guruh ochish mumkin. Guruhni faqat unga biriktirilgan o‘qituvchi boshqaradi.";
   if(!groups.length){
     const p=document.createElement("p");p.className="small";p.textContent="Hozircha guruhlar yo‘q. «Yangi guruh» tugmasini bosing.";list.append(p);
   }else{
@@ -1056,9 +1059,9 @@ async function loadTeacherGroups(openTab="students"){
       actions.prepend(open);card.append(title,meta,actions);list.append(card);
     });
   }
-  groupMessage("Jami guruhlar: "+groups.length+" / 7");
-  byId("addGroupButton").disabled=groups.length>=7;
-  if(groups.length>=7) groupMessage("7 ta guruh limiti to‘lgan. Yangi guruh ochib bo‘lmaydi.",true);
+  groupMessage("Jami guruhlar: "+groups.length+" / "+limits.max_groups_per_center);
+  byId("addGroupButton").disabled=groups.length>=limits.max_groups_per_center;
+  if(groups.length>=limits.max_groups_per_center) groupMessage(limits.max_groups_per_center+" ta guruh limiti to‘lgan. Yangi guruh ochib bo‘lmaydi.",true);
 }
 
 function editGroup(group){
@@ -1245,6 +1248,18 @@ byId("saveStudentButton").addEventListener("click",async()=>{
   button.disabled=true;button.textContent="Saqlanmoqda...";
   try{
     await getTeacherCenter();
+    const limits=await getPlatformLimits();
+    let currentGroupId=null;
+    if(editingStudentId){
+      const {data:currentStudent,error:currentStudentError}=await supabaseClient.from("students").select("group_id").eq("id",editingStudentId).single();
+      if(currentStudentError)throw new Error("O‘quvchi guruhini tekshirishda xato: "+currentStudentError.message);
+      currentGroupId=currentStudent.group_id;
+    }
+    if(!editingStudentId||currentGroupId!==group_id){
+      const {count,error:studentCountError}=await supabaseClient.from("students").select("id",{count:"exact",head:true}).eq("group_id",group_id);
+      if(studentCountError)throw new Error("Guruhdagi o‘quvchilar sonini tekshirishda xato: "+studentCountError.message);
+      if((count||0)>=limits.max_students_per_group)throw new Error("Bu guruhda o‘quvchilar limiti ("+limits.max_students_per_group+" ta) to‘lgan. Boshqa guruhni tanlang.");
+    }
     if(editingStudentId){
       const {data,error}=await supabaseClient.functions.invoke("update-student",{
         body:{student_id:editingStudentId,full_name,username,phone,parent_phone,group_id,debt_amount,password:password||undefined}
