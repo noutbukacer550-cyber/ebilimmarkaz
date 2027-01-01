@@ -813,7 +813,17 @@ byId("dashboardGrid").addEventListener("click",async event=>{
       byId("teachersPanel").classList.add("hidden");
       byId("studentsPanel").classList.add("hidden");
       byId("groupsPanel").classList.remove("hidden");
-      await loadTeacherGroups();
+      await loadTeacherGroups("students");
+      byId("groupsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(error){groupMessage(error.message,true);}
+  }else if(item.textContent.trim()==="Davomat"||item.textContent.trim()==="Baholar"){
+    byId("teacherHome").classList.add("hidden");
+    const selectedTab=item.textContent.trim()==="Davomat"?"attendance":"grades";
+    try{
+      await ensureSupabaseClient();await getTeacherCenter();
+      ["centersPanel","teachersPanel","studentsPanel","materialsPanel","studentMaterialsPanel","reportPanel","teacherChatPanel","teacherMessagesPanel"].forEach(id=>byId(id).classList.add("hidden"));
+      byId("groupsPanel").classList.remove("hidden");
+      await loadTeacherGroups(selectedTab);
       byId("groupsPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){groupMessage(error.message,true);}
   }else if(item.textContent.trim()==="O‘quvchilar"){
@@ -887,7 +897,12 @@ async function getTeacherCenter(){
   return currentTeacherCenterId;
 }
 
-async function loadTeacherGroups(){
+async function loadTeacherGroups(openTab="students"){
+  const workMode=openTab==="attendance"||openTab==="grades";
+  byId("groupsPanel").querySelector(".management-header h2").textContent=workMode?(openTab==="attendance"?"📅 Davomat — guruhni tanlang":"📊 Baholar — guruhni tanlang"):"📚 Guruhlarim";
+  byId("addGroupButton").classList.toggle("hidden",workMode);
+  byId("groupForm").classList.add("hidden");
+  byId("groupDetail").classList.add("hidden");
   const list=byId("groupsList");
   list.replaceChildren();
   groupMessage("Guruhlar yuklanmoqda...");
@@ -908,7 +923,7 @@ async function loadTeacherGroups(){
       const time=group.lesson_time?String(group.lesson_time).slice(0,5):"Belgilanmagan";
       meta.textContent="Fan: "+(group.course_name||"—")+" | Kunlar: "+days+" | Vaqt: "+time;
       const actions=document.createElement("div");actions.className="group-actions";
-      const open=document.createElement("button");open.type="button";open.textContent="Guruhni ochish";open.className="action-btn";open.addEventListener("click",()=>openGroup(group));
+      const open=document.createElement("button");open.type="button";open.textContent="Guruhni ochish";open.className="action-btn";open.textContent=openTab==="attendance"?"Davomatni ochish":openTab==="grades"?"Baholarni ochish":"Guruhni ochish";open.addEventListener("click",()=>openGroup(group,openTab));
       const edit=document.createElement("button");edit.type="button";edit.textContent="Tahrirlash";edit.className="action-btn secondary";edit.addEventListener("click",()=>editGroup(group));
       actions.append(open,edit);card.append(title,meta,actions);list.append(card);
     });
@@ -1134,11 +1149,11 @@ byId("saveStudentButton").addEventListener("click",async()=>{
   }catch(e){studentMessage("Saqlashda xato: "+e.message,true);}
   finally{button.disabled=false;button.textContent=editingStudentId?"O‘zgarishlarni saqlash":"O‘quvchini saqlash";}
 });
-async function openGroup(group){
+async function openGroup(group,initialTab="students"){
   currentGroup=group;byId("groupDetail").classList.remove("hidden");
   byId("groupDetailTitle").textContent=group.name;
   byId("groupDetailMeta").textContent=(group.course_name||"")+" • "+(Array.isArray(group.lesson_days)?group.lesson_days.join(", "):"")+" • "+(group.lesson_time||"");
-  await showGroupTab("students");
+  await showGroupTab(initialTab);
   byId("groupDetail").scrollIntoView({behavior:"smooth",block:"start"});
 }
 byId("closeGroupDetail").addEventListener("click",()=>byId("groupDetail").classList.add("hidden"));
@@ -1182,11 +1197,12 @@ async function showGroupTab(tab){
         row.append(info,send,edit);list.append(row);
       });root.append(list);
     }else if(tab==="grades"){
-      root.innerHTML='<p class="small">Har bir o‘quvchiga 0–100 oralig‘ida ball va izoh kiriting. So‘ng bitta tugma orqali barcha kiritilgan baholarni saqlang.</p><div id="gradeEntryList" class="grade-entry-list"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="saveAllGrades" class="primary-btn">Barchasini saqlash</button></div><div id="gradeSaveStatus" class="small" style="margin-top:8px"></div><h3 class="grade-section-title">So‘nggi baholar</h3><div id="gradeList" class="data-list"></div>';
+      root.innerHTML='<p class="small">Har bir dars uchun 0–100 oralig‘ida ball kiriting. O‘rtacha ball barcha darslardagi natijalardan avtomatik hisoblanadi.</p><label for="gradeLessonDate">Dars sanasi</label><input id="gradeLessonDate" type="date"><div id="gradeEntryList" class="grade-entry-list"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="saveAllGrades" class="primary-btn">Barchasini saqlash</button></div><div id="gradeSaveStatus" class="small" style="margin-top:8px"></div><h3 class="grade-section-title">So‘nggi baholar</h3><div id="gradeList" class="data-list"></div>';
       const entryList=byId("gradeEntryList");
       const gradeList=byId("gradeList");
       const saveAll=byId("saveAllGrades");
       const saveStatus=byId("gradeSaveStatus");
+      byId("gradeLessonDate").value=new Date().toISOString().slice(0,10);
       const pending=[];
       if(!students.length){
         entryList.textContent="Bu guruhda hozircha o‘quvchilar yo‘q.";
@@ -1199,8 +1215,12 @@ async function showGroupTab(tab){
           .in("student_id",studentIds)
           .order("created_at",{ascending:false});
         if(error)throw new Error("Baholarni yuklashda xato: "+error.message);
-        const latestByStudent=new Map();
-        (data||[]).forEach(g=>{if(!latestByStudent.has(g.student_id))latestByStudent.set(g.student_id,g);});
+        const latestByStudent=new Map(),averageByStudent=new Map();
+        (data||[]).forEach(g=>{
+          if(!latestByStudent.has(g.student_id))latestByStudent.set(g.student_id,g);
+          const a=averageByStudent.get(g.student_id)||{sum:0,count:0};
+          a.sum+=(Number(g.score)||0)*100/(Number(g.max_score)||100);a.count++;averageByStudent.set(g.student_id,a);
+        });
 
         students.forEach(s=>{
           const row=document.createElement("div");
@@ -1210,9 +1230,9 @@ async function showGroupTab(tab){
           name.textContent=s.full_name||"Nomsiz o‘quvchi";
           const latest=latestByStudent.get(s.id);
           const lastInfo=document.createElement("small");
-          lastInfo.textContent=latest
-            ? "Oxirgi natija: "+latest.score+"/"+(latest.max_score||100)+" • "+(latest.grade_date||"")
-            : "Hozircha baho yo‘q";
+          const avg=averageByStudent.get(s.id);
+          const averageText=avg?" • O‘rtacha: "+(avg.sum/avg.count).toFixed(1)+"/100":"";
+          lastInfo.textContent=(latest?"Oxirgi natija: "+latest.score+"/"+(latest.max_score||100)+" • "+(latest.grade_date||""):"Hozircha baho yo‘q")+averageText;
           name.append(lastInfo);
 
           const score=document.createElement("input");
@@ -1255,13 +1275,15 @@ async function showGroupTab(tab){
           saveStatus.textContent="Baholar saqlanmoqda...";
           try{
             await getTeacherCenter();
+            const lessonDate=byId("gradeLessonDate").value;
+            if(!lessonDate)throw new Error("Dars sanasini tanlang.");
             const rows=filled.map(p=>({
               student_id:p.student.id,
               teacher_id:currentTeacherId,
               score:Number(p.score.value),
               max_score:100,
               description:p.note.value.trim()||null,
-              grade_date:new Date().toISOString().slice(0,10)
+              grade_date:lessonDate
             }));
             const {error:saveError}=await supabaseClient.from("grades").insert(rows);
             if(saveError)throw saveError;
@@ -1296,10 +1318,21 @@ async function showGroupTab(tab){
       root.innerHTML='<label>Sana</label><input id="attendanceDate" type="date"><div id="attendanceRows" class="data-list"></div><button id="saveAttendance">Davomatni saqlash</button>';
       byId("attendanceDate").value=new Date().toISOString().slice(0,10);
       const rows=byId("attendanceRows");
-      students.forEach(s=>{const line=document.createElement("div");line.className="student-row";const name=document.createElement("span");name.textContent=s.full_name;const select=document.createElement("select");select.dataset.student=s.id;[["present","Keldi"],["absent","Kelmadi"],["DQ","DQ"]].forEach(([v,l])=>select.add(new Option(l,v)));line.append(name,select);rows.append(line);});
+      students.forEach(s=>{const line=document.createElement("div");line.className="student-row";const name=document.createElement("span");name.textContent=s.full_name;const select=document.createElement("select");select.dataset.student=s.id;[["","Belgilanmagan"],["present","Keldi"],["absent","Kelmadi"],["DQ","DQ"]].forEach(([v,l])=>select.add(new Option(l,v)));line.append(name,select);rows.append(line);});
+      const loadAttendanceForDate=async()=>{
+        const date=byId("attendanceDate").value;if(!date||!students.length)return;
+        const ids=students.map(x=>x.id);
+        const {data,error}=await supabaseClient.from("attendance").select("student_id,status").in("student_id",ids).eq("attendance_date",date);
+        if(error)throw new Error("Oldingi davomatni yuklashda xato: "+error.message);
+        const statusMap=new Map((data||[]).map(x=>[x.student_id,x.status]));
+        rows.querySelectorAll("select").forEach(sel=>{sel.value=statusMap.get(sel.dataset.student)||"";});
+      };
+      loadAttendanceForDate().catch(e=>{rows.insertAdjacentHTML("beforebegin",'<p class="small" style="color:#dc2626"></p>');rows.previousElementSibling.textContent=e.message;});
+      byId("attendanceDate").addEventListener("change",()=>loadAttendanceForDate().catch(e=>alert(e.message)));
       byId("saveAttendance").addEventListener("click",async()=>{
         const attendance_date=byId("attendanceDate").value;if(!attendance_date){alert("Sanani tanlang.");return;}
         for(const sel of rows.querySelectorAll("select")){
+          if(!sel.value)continue;
           const student_id=sel.dataset.student;
           const {data:existing,error:findError}=await supabaseClient.from("attendance").select("id").eq("student_id",student_id).eq("attendance_date",attendance_date).maybeSingle();
           if(findError){alert("Davomat tekshirilmadi: "+findError.message);return;}
