@@ -206,8 +206,13 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
 .landing-actions button{padding:12px 19px;font-size:14px;font-weight:650;box-shadow:0 5px 13px #14624f20}
 .landing-actions button span{font-size:18px;margin-left:8px}
 .landing-note{font-size:12px;color:#75877f}
-.landing-art{display:flex;align-items:center;justify-content:center;min-width:0}
-.landing-art svg{width:100%;max-width:410px;height:auto;display:block}
+.landing-art{display:flex;align-items:center;justify-content:center;min-width:0;padding:8px}
+.landing-photo-frame{position:relative;width:100%;max-width:460px;overflow:hidden;border-radius:24px;background:#dce9e4;border:7px solid #fff;box-shadow:0 22px 48px #173b3226;transform:rotate(1deg)}
+.landing-photo-frame::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 42%,rgba(8,35,29,.78) 100%)}
+.landing-photo-frame img{display:block;width:100%;aspect-ratio:1.42;object-fit:cover;filter:saturate(.92)}
+.landing-photo-caption{position:absolute;z-index:1;left:20px;right:18px;bottom:18px;color:#fff;text-align:left;display:flex;flex-direction:column;gap:5px}
+.landing-photo-caption strong{font-size:17px;letter-spacing:.2px}
+.landing-photo-caption small{font-size:12px;color:#e4f2ec}
 #publicInfo{padding:19px 24px!important;margin-top:14px!important}
 #publicInfo h2{font-size:18px;margin:0 0 8px}
 #publicInfo p{font-size:13px;line-height:1.65;color:#64766f;margin:7px 0}
@@ -221,12 +226,12 @@ th{background:#edf4f1;color:#5d736d}td{border-bottom-color:#d5e0dc}
 #login select,#login input{padding:12px 13px;margin:7px 0;font-size:14px;background:#fbfdfc}
 #login button{font-size:14px;font-weight:650;padding:12px;margin-top:10px}
 #login .small{text-align:center;margin:10px 0 0}
-@media(max-width:700px){.landing-hero{grid-template-columns:1fr;padding:24px 20px;gap:5px}.landing-copy h2{font-size:27px}.landing-art svg{max-width:270px;max-height:190px}.landing-actions{gap:10px}.landing-note{font-size:11px}#publicInfo{padding:16px!important}}
+@media(max-width:700px){.landing-hero{grid-template-columns:1fr;padding:24px 20px;gap:5px}.landing-copy h2{font-size:27px}.landing-photo-frame{max-width:420px;transform:none}.landing-photo-caption{left:14px;bottom:13px}.landing-photo-caption strong{font-size:14px}.landing-actions{gap:10px}.landing-note{font-size:11px}#publicInfo{padding:16px!important}}
 
 
 /* Tizimga kirish alohida modal oynada ochiladi */
 body.login-open{overflow:hidden}
-body.login-open::before{content:"";position:fixed;inset:-5px;background:linear-gradient(rgba(12,31,26,.48),rgba(12,31,26,.58)),url("assets/login-background.webp") center/cover no-repeat;filter:blur(2px);z-index:1000}
+body.login-open::before{content:"";position:fixed;inset:0;background:rgba(12,31,26,.58);backdrop-filter:blur(3px);z-index:1000}
 #login{display:none;position:fixed!important;z-index:1001;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px));max-height:calc(100vh - 32px);overflow-y:auto;margin:0!important;padding:30px 26px 24px!important;border-radius:18px!important;box-shadow:0 22px 70px #071b1680!important}
 #login .login-close{position:absolute;right:12px;top:10px;width:34px;height:34px;padding:0;margin:0!important;border-radius:50%;background:#edf4f1!important;color:#426458!important;font-size:24px;line-height:1}
 #login .login-close:hover{background:#dcebe4!important}
@@ -279,23 +284,11 @@ body.dark-mode .logout-top,body.dark-mode .profile-badge{background:#263a32!impo
         <span class="landing-note">O‘qituvchi va o‘quvchilar uchun qulay kabinet</span>
       </div>
     </div>
-    <div class="landing-art" role="img" aria-label="Kitoblar va bitiruv qalpog‘i tasvirlangan ta’lim illyustratsiyasi">
-      <svg viewBox="0 0 440 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <circle cx="222" cy="157" r="126" fill="#dcefe8"/>
-        <circle cx="335" cy="63" r="23" fill="#ffda83"/>
-        <path d="M76 255h292" stroke="#9abdb0" stroke-width="8" stroke-linecap="round"/>
-        <path d="M113 247V135q0-13 13-13h86v125z" fill="#fff" stroke="#c5ddd3" stroke-width="3"/>
-        <path d="M212 247V122h91q13 0 13 13v112z" fill="#f5fbf8" stroke="#c5ddd3" stroke-width="3"/>
-        <path d="M212 145h-74M212 166h-74M212 187h-74M236 145h58M236 166h58M236 187h58" stroke="#a8c8bb" stroke-width="5" stroke-linecap="round"/>
-        <path d="M155 113l68-39 69 39-69 39z" fill="#176b57"/>
-        <path d="M155 113v13l68 38 69-38v-13l-69 39z" fill="#0e5142"/>
-        <path d="M290 113v40" stroke="#d89b2b" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="290" cy="158" r="7" fill="#f2bd4b"/>
-        <path d="M86 245h250v17H86z" rx="7" fill="#b7d5c9"/>
-        <path d="M91 262h240" stroke="#6e9c89" stroke-width="5" stroke-linecap="round"/>
-        <path d="M349 173l9 18 20 3-15 14 4 20-18-10-18 10 4-20-15-14 20-3z" fill="#f4bd4d"/>
-        <path d="M92 89l6 12 13 2-10 9 2 13-11-6-11 6 2-13-10-9 13-2z" fill="#f4bd4d"/>
-      </svg>
+    <div class="landing-art" aria-label="Ta’lim muassasasi surati">
+      <div class="landing-photo-frame">
+        <img src="assets/login-background.webp" alt="Ta’lim muassasasi binosi">
+        <span class="landing-photo-caption"><strong>Bilim sari ishonchli qadam</strong><small>Ta’lim va taraqqiyot uchun yagona platforma</small></span>
+      </div>
     </div>
   </section>
   <section class="welcome" id="publicInfo" style="margin-top:18px;text-align:left">
